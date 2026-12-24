@@ -358,21 +358,22 @@ def graft_underlines(font: TTFont, lexicon: Lexicon) -> dict[str, str]:
     cmap = font.getBestCmap()
     edges = single_substitution_edges(gsub)
 
-    # The font's own lookups (calt, locl for KOR, user features) run first and may already have swapped a glyph.
-    def glyphs_for(chars: str) -> set[str]:
+    def glyphs_after_font_substitutions(chars: str) -> set[str]:
         return reachable((cmap[ord(char)] for char in chars), edges)
 
     underlinable = "".join(
         char for entry in lexicon.entries for position in entry.positions for char in position if is_underlinable(char)
     )
-    underlined = add_underlined_glyphs(font, sorted(glyphs_for(underlinable), key=font.getGlyphID))
+    bases = sorted(glyphs_after_font_substitutions(underlinable), key=font.getGlyphID)
+    underlined = add_underlined_glyphs(font, bases)
     glyph_ids = font.getReverseGlyphMap(rebuild=True)
 
     def with_underlined(glyphs: set[str]) -> set[str]:
         return glyphs | {underlined[glyph] for glyph in glyphs if glyph in underlined}
 
-    syllables = with_underlined(glyphs_for(HANGUL_SYLLABLES))
-    non_particles = with_underlined(glyphs_for("".join(c for c in HANGUL_SYLLABLES if c not in lexicon.particles)))
+    syllables = with_underlined(glyphs_after_font_substitutions(HANGUL_SYLLABLES))
+    non_particle_syllables = "".join(char for char in HANGUL_SYLLABLES if char not in lexicon.particles)
+    non_particles = with_underlined(glyphs_after_font_substitutions(non_particle_syllables))
 
     lookups = gsub.LookupList.Lookup
     underline = ot.SingleSubst()
@@ -382,7 +383,7 @@ def graft_underlines(font: TTFont, lexicon: Lexicon) -> dict[str, str]:
 
     feature_lookups: dict[bool, list[int]] = {False: [], True: []}
     for entry in lexicon.entries:
-        position_glyphs = [with_underlined(glyphs_for(position)) for position in entry.positions]
+        position_glyphs = [with_underlined(glyphs_after_font_substitutions(position)) for position in entry.positions]
         lookups.append(entry_lookup(entry, position_glyphs, syllables, non_particles, glyph_ids, underline_lookup))
         feature_lookups[entry.conditional].append(len(lookups) - 1)
 
