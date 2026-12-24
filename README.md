@@ -32,6 +32,7 @@ AI가 쓴 티가 나는 한국어 구절에 물결 밑줄을 치는 폰트다. �
 | 밑줄 색 | 글자색 | 빨강 `#FA2B40` |
 | 파일 | `fonts/AITiSans-Regular.ttf`, `.woff2` | `fonts/AITiSansRed-Regular.ttf`, `.woff2` |
 | macOS의 Chrome에서 밑줄 없는 글자 | Noto Sans KR과 픽셀까지 같다 | 모두 가늘어진다 |
+| macOS의 Chrome에서 밑줄이 쳐진 글자 | Noto Sans KR과 픽셀까지 같다 | 옆 글자보다 진하다 |
 | Safari의 엔진인 WebKit에서 밑줄 없는 글자 | Noto Sans KR과 픽셀까지 같다 | Noto Sans KR과 픽셀까지 같다 |
 | WebKit에서 밑줄이 쳐진 글자 | Noto Sans KR과 픽셀까지 같다 | 옆 글자보다 가늘다 |
 | 굵은 글씨 안에서 밑줄이 쳐진 글자 | 옆 글자와 똑같이 굵어진다 | Chrome에서는 굵어지지 않고, WebKit에서는 덜 굵어진다 |
@@ -45,7 +46,8 @@ AI Ti Sans Red는 밑줄에 색을 넣으려고 색 글리프 테이블(COLR, CP
 
 밑줄이 쳐진 글자는 AI Ti Sans Red 안에서 색 글리프다. 브라우저는 색 글리프를 보통 글자와 다르게 그린다.
 
-- WebKit은 색 글리프에 글꼴 다듬기를 하지 않는다. 2배율 화면의 32px 글자에서 밑줄이 쳐진 글자의 잉크 양이 Noto Sans KR보다 12% 적다. `-webkit-font-smoothing: antialiased`를 쓰는 페이지에서는 차이가 없다.
+- macOS의 Chrome에서는 밑줄이 쳐진 글자가 옆 글자보다 진하다. 2배율 화면의 32px 글자에서 Noto Sans KR보다 밑줄이 쳐진 글자는 잉크 양이 12%, 옆 글자는 19% 적다.
+- WebKit은 색 글리프에 글꼴 다듬기를 하지 않는다. 2배율 화면의 32px 글자에서 밑줄이 쳐진 글자의 잉크 양이 Noto Sans KR보다 12% 적다. `-webkit-font-smoothing: antialiased`를 쓰는 페이지에서는 잉크 양에 차이가 없다.
 - 이 폰트에는 굵기가 하나뿐이어서 굵은 글씨는 브라우저가 만들어 낸다. macOS의 Chrome은 색 글리프를 굵게 만들지 않는다. 굵은 문장 안에서 밑줄이 쳐진 구절만 보통 굵기로 남는다. WebKit에서는 밑줄이 쳐진 구절이 옆 글자보다 덜 굵어진다.
 
 ## 밑줄이 쳐지는 구절
