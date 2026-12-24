@@ -49,9 +49,9 @@ def runs(underlined: set[int]) -> list[tuple[int, int]]:
     return spans
 
 
-def colored_pixels(image: Image.Image) -> Image.Image:
-    red, green, _ = image.split()
-    return ImageChops.difference(red, green).point(lambda delta: 255 * (delta > 64))
+def red_pixels(image: Image.Image) -> Image.Image:
+    red, green, blue = image.split()
+    return ImageChops.subtract(red, ImageChops.lighter(green, blue)).point(lambda delta: 255 * (delta > 64))
 
 
 def ink_box(image: Image.Image) -> tuple[int, int, int, int] | None:
@@ -146,11 +146,11 @@ def test_chrome_draws_underlines_only_under_expected_phrases(edition, tmp_path):
         top = 2 * number * row_pixels
         built = screenshot.crop((0, top, screenshot.width, top + row_pixels))
         original = screenshot.crop((0, top + row_pixels, screenshot.width, top + 2 * row_pixels))
-        colored = colored_pixels(built)
+        red_ink = red_pixels(built)
         if edition == RED_EDITION:
-            underline = colored
+            underline = red_ink
         else:
-            assert colored.getbbox() is None, f"{text!r}: the underline is not in the text color"
+            assert red_ink.getbbox() is None, f"{text!r}: the underline is not in the text color"
             underline = ImageChops.difference(built, original)
         if not spans:
             assert underline.getbbox() is None, f"{text!r} has an underline or renders differently from the original"
