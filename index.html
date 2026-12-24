@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Ti Sans</title>
+<style>
+@font-face {
+  font-family: "AI Ti Sans";
+  src: url("fonts/AITiSans-Regular.woff2") format("woff2");
+  font-display: block;
+}
+:root {
+  color-scheme: light;
+  --background: oklch(0.985 0 0);
+  --card: oklch(1 0 0);
+  --foreground: oklch(0.169 0.002 286.177);
+  --muted-foreground: oklch(0.551 0.023 264.364);
+  --primary: oklch(0.567 0.159 275.206);
+  --accent: oklch(0 0 0 / 3.5%);
+  --input: oklch(0 0 0 / 12%);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04);
+  --text-title: 14px;
+  --text-body: 13px;
+  --text-caption: 12px;
+  --text-specimen: 28px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --background: oklch(0.145 0.002 286.131);
+    --card: oklch(0.192 0.004 286.018);
+    --foreground: oklch(0.947 0.003 286.349);
+    --muted-foreground: oklch(0.649 0.015 262.359);
+    --accent: oklch(1 0 0 / 5%);
+    --input: oklch(1 0 0 / 12%);
+    --shadow-card: none;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--background);
+  color: var(--foreground);
+  font: var(--text-body)/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  overflow-wrap: break-word;
+}
+main { max-width: 880px; margin: 32px auto; padding: 0 16px; }
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+h1 { margin: 0; font-size: var(--text-title); font-weight: 600; text-wrap: balance; }
+label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+label:hover { background: var(--accent); }
+input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); cursor: pointer; }
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 360px;
+  field-sizing: content;
+  padding: 16px;
+  resize: vertical;
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow-card);
+  font: var(--text-specimen)/1.6 "AI Ti Sans", sans-serif;
+  word-break: keep-all;
+}
+textarea:hover { border-color: var(--muted-foreground); }
+input:focus-visible, textarea:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+body:has(#conditional:checked) textarea { font-feature-settings: "ss01"; }
+.hint { margin: 12px 0 0; font-size: var(--text-caption); color: var(--muted-foreground); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>AI Ti Sans</h1>
+    <label><input type="checkbox" id="conditional"> Conditional entries</label>
+  </header>
+  <textarea lang="ko" spellcheck="false" aria-label="Korean sample text">
+이번 업데이트는 중대한 전환점입니다. 속도뿐만 아니라 안정성도 좋아졌습니다.
+오늘은 날씨가 맑아서 산책을 다녀왔습니다.
+이 기능은 핵심 역할을 합니다. 저는 찬성하는 쪽입니다.
+자, 그럼 본격적으로 살펴보겠습니다.
+범위를 넓혔고, 아마 다음 주면 끝날 겁니다. 잘 부탁드립니다.</textarea>
+  <p class="hint">Type or paste Korean text. Phrases that read as AI-written get a wavy underline. Conditional entries are phrases that read as AI-written only in some contexts.</p>
+</main>
+</body>
+</html>
