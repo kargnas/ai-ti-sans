@@ -43,6 +43,6 @@ CASES = [pytest.param(False, marked, id=f"default-{i}") for i, marked in enumera
 
 @pytest.mark.parametrize("shaper, language", SHAPERS)
 @pytest.mark.parametrize("ss01, marked", CASES)
-def test_underlines_match_hand_written_truth(shaper, language, ss01, marked):
+def test_underlines_match_hand_written_truth(edition, shaper, language, ss01, marked):
     text, expected = parse_marked(marked)
-    assert mark(text, shaper(text, ss01, language)) == mark(text, expected)
+    assert mark(text, shaper(edition, text, ss01, language)) == mark(text, expected)

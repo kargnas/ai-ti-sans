@@ -19,10 +19,10 @@ TEXTS = [text for entry in LEXICON["entries"] for text in carriers(entry["phrase
 
 @pytest.mark.parametrize("shaper, language", SHAPERS)
 @pytest.mark.parametrize("ss01", [False, True], ids=["default", "ss01"])
-def test_every_entry_matches_the_regex_oracle(shaper, language, ss01):
+def test_every_entry_matches_the_regex_oracle(edition, shaper, language, ss01):
     mismatches = [
         f"want {mark(text, want)}  got {mark(text, got)}"
         for text in TEXTS
-        if (got := shaper(text, ss01, language)) != (want := oracle(text, ss01))
+        if (got := shaper(edition, text, ss01, language)) != (want := oracle(text, ss01))
     ]
     assert not mismatches, "\n".join(mismatches)
