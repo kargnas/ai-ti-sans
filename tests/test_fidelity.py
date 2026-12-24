@@ -1,0 +1,53 @@
+import pytest
+
+from support import BUILT, ORIGINAL, coretext_shape, harfbuzz_shape, macos_only, original_glyph_count
+
+CORPUS = [
+    "그 흐름 안에서 가능한 범위 안에서 진행하고자 합니다.",
+    "이번 업데이트는 중대한 전환점입니다. 속도뿐만 아니라 안정성도 좋아졌습니다.",
+    "자, 그럼 시작합니다. 어디로 가십니까? 범위를 넓혔고 아마 될 겁니다.",
+    "오늘은 날씨가 맑아서 산책을 다녀왔습니다.",
+    "LLM 계열 model과 ABC해자 123당신 (당신) “당신”",
+    "AVATAR Toyota WAVE office affluent LT Ty Wa P. 3.14",
+    "「인용」, 『책』… (괄호) [대괄호] 쉼표, 마침표. 물음? 느낌!",
+    "Version 2.0 출시는 2024년 12월 25일입니다.",
+]
+
+
+def assert_same_layout(built, original, text) -> bool:
+    underlined = [glyph >= original_glyph_count() for glyph, *_ in built]
+
+    def masked(shaped):
+        return [(None if hidden else glyph, *rest) for hidden, (glyph, *rest) in zip(underlined, shaped)]
+
+    assert len(built) == len(original), text
+    assert masked(built) == masked(original), text
+    return any(underlined)
+
+
+@pytest.mark.parametrize("direction", ["ltr", "ttb"])
+@pytest.mark.parametrize("language", [None, "ko"])
+@pytest.mark.parametrize("ss01", [False, True], ids=["default", "ss01"])
+def test_harfbuzz_layout_matches_original(direction, language, ss01):
+    underlined = [
+        assert_same_layout(
+            harfbuzz_shape(BUILT, text, {"ss01": ss01}, language, direction),
+            harfbuzz_shape(ORIGINAL, text, {"ss01": ss01}, language, direction),
+            text,
+        )
+        for text in CORPUS
+    ]
+    assert any(underlined) and not all(underlined)
+
+
+@macos_only
+@pytest.mark.parametrize("language", [None, "ko"])
+@pytest.mark.parametrize("ss01", [False, True], ids=["default", "ss01"])
+def test_coretext_layout_matches_original(language, ss01):
+    underlined = [
+        assert_same_layout(
+            coretext_shape(BUILT, text, ss01, language), coretext_shape(ORIGINAL, text, ss01, language), text
+        )
+        for text in CORPUS
+    ]
+    assert any(underlined) and not all(underlined)
