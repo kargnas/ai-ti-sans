@@ -1,0 +1,20 @@
+[project]
+name = "ai-ti-sans"
+version = "1.0.0"
+description = "A Korean font that underlines phrases that read as AI-written."
+requires-python = ">=3.11"
+dependencies = [
+    "brotli>=1.2.1",
+    "fonttools>=4.69.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "pillow>=13.0.0",
+    "pyobjc-framework-coretext>=13.1 ; sys_platform == 'darwin'",
+    "pytest>=9.2.0",
+    "uharfbuzz>=0.57.0",
+]
