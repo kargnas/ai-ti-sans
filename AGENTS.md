@@ -4,14 +4,18 @@
 
 ## 생성물
 
-- `fonts/AITiSans-Regular.ttf`와 `fonts/AITiSans-Regular.woff2`는 `uv run build.py`가 만든다. 손으로 고치지 않는다.
+- `fonts/`의 `AITiSans-Regular`와 `AITiSansRed-Regular`는 각각 `.ttf`와 `.woff2`가 있고, 네 파일 모두 `uv run build.py`가 만든다. 손으로 고치지 않는다.
 - `build.py`나 `lexicon.toml`을 바꿨으면 다시 만든 폰트 파일을 같은 커밋에 넣는다. 빌드는 같은 입력에 같은 바이트를 내므로, 커밋한 뒤 한 번 더 빌드해서 `git status`가 깨끗한지 본다.
-- `docs/preview.png`는 `index.html`을 헤드리스 Chrome으로 찍은 것이다. 표본 문장이나 밑줄 모양이 바뀌면 다시 찍는다.
+- `docs/preview.png`와 `docs/preview-red.png`는 `index.html`과 `index.html?red`를 헤드리스 Chrome으로 찍은 것이다. 표본 문장, 밑줄 모양, 페이지 모양이 바뀌면 둘 다 다시 찍는다.
 
 ```sh
-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars \
-	--user-data-dir="$(mktemp -d)" --force-device-scale-factor=2 --window-size=1000,560 \
-	--virtual-time-budget=5000 --screenshot=docs/preview.png "file://$PWD/index.html"
+shoot() {
+	"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars \
+		--user-data-dir="$(mktemp -d)" --force-device-scale-factor=2 --window-size=1000,560 \
+		--virtual-time-budget=5000 --screenshot="docs/$1" "file://$PWD/index.html$2"
+}
+shoot preview.png ""
+shoot preview-red.png "?red"
 ```
 
 ## 단어집
@@ -25,7 +29,8 @@
 
 - 원 폰트의 글리프, 메트릭, 기존 GSUB 조회는 바꾸지 않는다. 새 글리프와 새 조회를 뒤에 덧붙이기만 한다.
 - 밑줄 글리프는 한글 음절과 공백에만 만든다. 문장부호는 GPOS 커닝에 쓰여서, 다른 글리프로 바꾸면 자간이 달라진다.
-- 색 글리프 테이블(COLR, CPAL, SVG, sbix)을 넣지 않는다. macOS의 Chrome이 그 폰트의 모든 글자를 다르게 그려서 `tests/test_render.py`가 실패한다.
+- 색 글리프 테이블(COLR, CPAL)은 AI Ti Sans Red에만 넣고 밑줄을 칠하는 데만 쓴다. AI Ti Sans에는 색 글리프 테이블을 넣지 않는다. macOS의 Chrome이 그런 폰트의 모든 글자를 다르게 그려서 `tests/test_render.py`가 실패한다.
+- 두 판은 밑줄 색과 이름만 다르다. 글리프, 메트릭, 조회를 한 판에서만 바꾸지 않는다.
 - 폰트 이름(nameID 1, 3, 4, 6)에 `Source`와 `Noto`를 쓰지 않는다. `Source`는 원 폰트의 예약된 이름이다. nameID 0, 7, 8, 9, 11, 13, 14와 `fonts/OFL.txt`는 그대로 둔다.
 
 ## 검증

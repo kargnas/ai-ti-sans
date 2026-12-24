@@ -8,9 +8,9 @@ AI가 쓴 티가 나는 한국어 구절에 물결 밑줄을 치는 폰트다. �
 
 ## 써 보기
 
-- 저장소를 받아 `index.html`을 브라우저로 연다. 글을 붙여 넣으면 바로 밑줄이 쳐진다.
-- 컴퓨터에서 쓰려면 `fonts/AITiSans-Regular.ttf`를 설치하고 편집기의 글꼴을 AI Ti Sans로 바꾼다.
-- 웹 페이지에서 쓰려면 `fonts/AITiSans-Regular.woff2`를 올리고 아래처럼 쓴다.
+- 저장소를 받아 `index.html`을 브라우저로 연다. 글을 붙여 넣으면 바로 밑줄이 쳐진다. **Red underline**을 체크하면 빨간 밑줄 판으로 바뀐다.
+- 컴퓨터에서 쓰려면 `fonts/AITiSans-Regular.ttf`를 설치하고 편집기의 글꼴을 AI Ti Sans로 바꾼다. 빨간 밑줄 판은 `fonts/AITiSansRed-Regular.ttf`이고 글꼴 이름은 AI Ti Sans Red다. 두 판을 함께 설치해도 된다.
+- 웹 페이지에서 쓰려면 `fonts/AITiSans-Regular.woff2`를 올리고 아래처럼 쓴다. 빨간 밑줄 판은 파일 이름과 글꼴 이름만 바꾸면 된다.
 
 ```css
 @font-face {
@@ -22,6 +22,24 @@ AI가 쓴 티가 나는 한국어 구절에 물결 밑줄을 치는 폰트다. �
 	font-family: "AI Ti Sans", sans-serif;
 }
 ```
+
+## 두 가지 판
+
+밑줄 색만 다른 폰트 두 벌이 있다. 밑줄이 쳐지는 구절, 글자 모양, 글자 폭은 두 판이 같다.
+
+| | AI Ti Sans | AI Ti Sans Red |
+| --- | --- | --- |
+| 밑줄 색 | 글자색 | 빨강 `#FA2B40` |
+| 파일 | `fonts/AITiSans-Regular.ttf`, `.woff2` | `fonts/AITiSansRed-Regular.ttf`, `.woff2` |
+| macOS의 Chrome에서 본문 글자 | Noto Sans KR과 픽셀까지 같다 | 모두 가늘어진다 |
+| Safari의 엔진인 WebKit에서 본문 글자 | Noto Sans KR과 픽셀까지 같다 | Noto Sans KR과 픽셀까지 같다 |
+
+![AI Ti Sans Red로 쓴 문장. 밑줄이 빨갛고 본문 글자가 위 그림보다 가늘다.](docs/preview-red.png)
+
+- 밑줄이 맞춤법 검사 표시처럼 눈에 띄어야 하면 AI Ti Sans Red를 쓴다.
+- macOS의 Chrome에서 볼 글인데 본문 굵기가 달라지면 안 되면 AI Ti Sans를 쓴다.
+
+AI Ti Sans Red는 밑줄에 색을 넣으려고 색 글리프 테이블(COLR, CPAL)을 쓴다. macOS의 Chrome은 이 테이블이 있는 폰트의 글자를 밑줄이 없는 것까지 모두 가늘게 그린다. Chrome 159에서 32px 글자를 재면 밑줄 없는 문장의 잉크 양이 Noto Sans KR보다 2배율 화면에서 19%, 1배율 화면에서 28% 적다. 잉크 양은 글자 픽셀의 진하기를 모두 더한 값이다. `-webkit-font-smoothing: antialiased`를 쓰는 페이지에서는 차이가 8%와 16%로 줄어든다. WebKit에서는 두 판 모두 차이가 없다.
 
 ## 밑줄이 쳐지는 구절
 
@@ -36,10 +54,9 @@ AI가 쓴 티가 나는 한국어 구절에 물결 밑줄을 치는 폰트다. �
 
 - 밑줄은 판정이 아니다. 밑줄이 있어도 사람이 쓴 글일 수 있고, 밑줄이 없어도 AI가 쓴 글일 수 있다.
 - 폰트는 구절만 본다. 목록이 너무 길거나, 같은 조사가 되풀이되거나, 문장마다 마침표가 찍힌 것 같은 문단 단위의 티는 잡지 못한다.
-- 밑줄 색은 글자색과 같다. 색을 따로 넣으려면 색 글리프 테이블이 필요한데, macOS의 Chrome은 이 테이블이 있는 폰트의 글자를 전부 더 가늘게 그린다.
 - 구절이 줄바꿈으로 나뉘면 다음 줄로 넘어간 부분은 밑줄이 빠진다.
 - 가로쓰기를 기준으로 만들었다. Chrome의 세로쓰기에서는 밑줄이 그려지지 않는다.
-- macOS의 Chrome과 CoreText에서 확인했다. CoreText는 Safari와 macOS 앱이 쓰는 글자 엔진이다. Windows와 Firefox에서는 확인하지 않았다.
+- macOS의 Chrome, WebKit, CoreText에서 확인했다. WebKit은 Safari의 엔진이고 CoreText는 macOS 앱이 쓰는 글자 엔진이다. Windows와 Firefox에서는 확인하지 않았다.
 
 ## 빌드
 
@@ -50,7 +67,7 @@ uv run build.py
 uv run pytest
 ```
 
-`build.py`는 `lexicon.toml`과 Noto Sans KR 가변 폰트를 읽어 `fonts/AITiSans-Regular.ttf`와 `fonts/AITiSans-Regular.woff2`를 만든다. 원본 폰트는 google/fonts 저장소의 커밋과 sha256을 고정해 `.cache/`에 내려받는다. 입력이 같으면 출력 파일의 바이트도 같다.
+`build.py`는 `lexicon.toml`과 Noto Sans KR 가변 폰트를 읽어 두 판의 TTF와 WOFF2를 `fonts/`에 만든다. 원본 폰트는 google/fonts 저장소의 커밋과 sha256을 고정해 `.cache/`에 내려받는다. 입력이 같으면 출력 파일의 바이트도 같다.
 
 빌드는 다음 경우에 멈춘다.
 
@@ -58,7 +75,7 @@ uv run pytest
 - `lexicon.toml`의 항목이 형식에 맞지 않는다. 오류 메시지가 몇 번째 항목인지 알려 준다.
 - 밑줄을 칠 글자가 원 폰트의 GPOS에 쓰인다. GPOS는 글자 사이 간격을 조정하는 표여서, 그런 글자를 다른 글리프로 바꾸면 간격이 달라진다.
 
-`uv run pytest`는 만들어진 폰트를 검사한다. HarfBuzz와 CoreText로 구절마다 밑줄이 맞게 쳐지는지, 밑줄이 없는 글이 원 폰트와 같은 글리프와 폭으로 나오는지, 원 폰트의 OpenType 기능이 그대로 동작하는지 본다. Chrome이 있으면 헤드리스로 화면을 찍어 밑줄이 구절 아래에만 있는지 픽셀로 비교한다. CoreText 검사는 macOS에서만 돈다.
+`uv run pytest`는 만들어진 두 판을 모두 검사한다. HarfBuzz와 CoreText로 구절마다 밑줄이 맞게 쳐지는지, 밑줄이 없는 글이 원 폰트와 같은 글리프와 폭으로 나오는지, 원 폰트의 OpenType 기능이 그대로 동작하는지 본다. Chrome이 있으면 헤드리스로 화면을 찍어 밑줄이 구절 아래에만 있는지 픽셀로 본다. AI Ti Sans는 밑줄 없는 글이 원 폰트와 픽셀까지 같아야 하고, AI Ti Sans Red는 색이 구절 아래에만 있어야 한다. CoreText 검사는 macOS에서만 돈다.
 
 ## 단어집 고치기
 
