@@ -1,0 +1,35 @@
+# AGENTS.md
+
+이 저장소에서 일하는 에이전트가 지킬 규칙이다. 사용법과 빌드 계약은 [README.md](README.md)에 있다.
+
+## 생성물
+
+- `fonts/AITiSans-Regular.ttf`와 `fonts/AITiSans-Regular.woff2`는 `uv run build.py`가 만든다. 손으로 고치지 않는다.
+- `build.py`나 `lexicon.toml`을 바꿨으면 다시 만든 폰트 파일을 같은 커밋에 넣는다. 빌드는 같은 입력에 같은 바이트를 내므로, 커밋한 뒤 한 번 더 빌드해서 `git status`가 깨끗한지 본다.
+- `docs/preview.png`는 `index.html`을 헤드리스 Chrome으로 찍은 것이다. 표본 문장이나 밑줄 모양이 바뀌면 다시 찍는다.
+
+```sh
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars \
+	--user-data-dir="$(mktemp -d)" --force-device-scale-factor=2 --window-size=1000,560 \
+	--virtual-time-budget=5000 --screenshot=docs/preview.png "file://$PWD/index.html"
+```
+
+## 단어집
+
+- 구절은 `lexicon.toml`에만 둔다. `build.py`에는 구절을 쓰지 않는다.
+- 문맥을 봐야 판단할 수 있는 항목은 `conditional = true`로 두고, `note`에 그 말이 정상으로 쓰이는 경우를 적는다.
+- 횟수, 목록 길이, 문장 구조처럼 구절 하나로 판단할 수 없는 티는 단어집에 넣지 않는다.
+- 경계 조건을 더하거나 바꾸면 `tests/test_ground_truth.py`에 손으로 쓴 사례를 더한다. `tests/support.py`의 정규식 오라클은 단어집을 그대로 읽으므로 단어집의 실수를 잡지 못한다.
+
+## 원 폰트와의 관계
+
+- 원 폰트의 글리프, 메트릭, 기존 GSUB 조회는 바꾸지 않는다. 새 글리프와 새 조회를 뒤에 덧붙이기만 한다.
+- 밑줄 글리프는 한글 음절과 공백에만 만든다. 문장부호는 GPOS 커닝에 쓰여서, 다른 글리프로 바꾸면 자간이 달라진다.
+- 색 글리프 테이블(COLR, CPAL, SVG, sbix)을 넣지 않는다. macOS의 Chrome이 그 폰트의 모든 글자를 다르게 그려서 `tests/test_render.py`가 실패한다.
+- 폰트 이름(nameID 1, 3, 4, 6)에 `Source`와 `Noto`를 쓰지 않는다. `Source`는 원 폰트의 예약된 이름이다. nameID 0, 7, 8, 9, 11, 13, 14와 `fonts/OFL.txt`는 그대로 둔다.
+
+## 검증
+
+- 끝내기 전에 `uv run build.py`와 `uv run pytest`를 돌린다. macOS에서는 CoreText 테스트와 Chrome 테스트가 건너뛰어지지 않아야 한다.
+- 브라우저는 헤드리스로만 띄우고 `--user-data-dir`에 임시 폴더를 준다. 만든 폰트를 시스템에 설치하지 않는다.
+- Python은 `uv`로만 실행한다.

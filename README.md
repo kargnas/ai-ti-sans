@@ -1,3 +1,72 @@
-# ai-ti-sans
+# AI Ti Sans
 
-AI 말투 구절에 밑줄을 치는 한국어 폰트
+AI가 쓴 티가 나는 한국어 구절에 물결 밑줄을 치는 폰트다. 글꼴을 AI Ti Sans로 바꾸면 밑줄이 보이고, 다른 글꼴로 돌아가면 사라진다. 스크립트나 확장 프로그램은 필요 없다.
+
+![AI Ti Sans로 쓴 문장. 단어집에 있는 구절 아래에만 물결 밑줄이 있다.](docs/preview.png)
+
+글자는 Noto Sans KR Regular 그대로다. 단어집에 있는 구절을 만나면 OpenType 문맥 치환이 그 글자들을 밑줄이 붙은 글리프로 바꾼다. 영어 폰트 [Slop Sans](https://github.com/context-dot-dev/slopsans)의 방식을 한국어에 옮겼고, 단어집은 `humanizer-kill-gpt` 스킬의 목록에서 가져왔다.
+
+## 써 보기
+
+- 저장소를 받아 `index.html`을 브라우저로 연다. 글을 붙여 넣으면 바로 밑줄이 쳐진다.
+- 컴퓨터에서 쓰려면 `fonts/AITiSans-Regular.ttf`를 설치하고 편집기의 글꼴을 AI Ti Sans로 바꾼다.
+- 웹 페이지에서 쓰려면 `fonts/AITiSans-Regular.woff2`를 올리고 아래처럼 쓴다.
+
+```css
+@font-face {
+	font-family: "AI Ti Sans";
+	src: url("AITiSans-Regular.woff2") format("woff2");
+}
+
+.draft {
+	font-family: "AI Ti Sans", sans-serif;
+}
+```
+
+## 밑줄이 쳐지는 구절
+
+단어집은 [`lexicon.toml`](lexicon.toml)이다. 항목은 두 가지다.
+
+- 기본 항목은 항상 밑줄이 쳐진다. `흐름 안에서`, `하고자 합니다`, `역할을 합니다`처럼 구절만 봐도 판단할 수 있는 것들이다.
+- 조건부 항목은 문맥을 봐야 판단할 수 있다. `해자`는 사업 이야기에서는 AI 티지만 성 이야기에서는 평범한 낱말이다. 조건부 항목은 꺼져 있고, OpenType 기능 `ss01`을 켜면 밑줄이 쳐진다. `index.html`에서는 **Conditional entries**를 체크하고, CSS에서는 `font-feature-settings: "ss01";`을 쓴다.
+
+밑줄은 구절의 한글과 공백에만 쳐진다. 뒤에 붙은 조사에는 쳐지지 않는다. 항목마다 경계 조건을 둘 수 있어서, `당신의`에서는 `당신`에 밑줄이 쳐지고 `해당신청서`에서는 쳐지지 않는다. 경계 조건을 쓰는 법은 `lexicon.toml` 첫머리에 있다.
+
+## 한계
+
+- 밑줄은 판정이 아니다. 밑줄이 있어도 사람이 쓴 글일 수 있고, 밑줄이 없어도 AI가 쓴 글일 수 있다.
+- 폰트는 구절만 본다. 목록이 너무 길거나, 같은 조사가 되풀이되거나, 문장마다 마침표가 찍힌 것 같은 문단 단위의 티는 잡지 못한다.
+- 밑줄 색은 글자색과 같다. 색을 따로 넣으려면 색 글리프 테이블이 필요한데, macOS의 Chrome은 이 테이블이 있는 폰트의 글자를 전부 더 가늘게 그린다.
+- 구절이 줄바꿈으로 나뉘면 다음 줄로 넘어간 부분은 밑줄이 빠진다.
+- 가로쓰기를 기준으로 만들었다. Chrome의 세로쓰기에서는 밑줄이 그려지지 않는다.
+- macOS의 Chrome과 CoreText에서 확인했다. CoreText는 Safari와 macOS 앱이 쓰는 글자 엔진이다. Windows와 Firefox에서는 확인하지 않았다.
+
+## 빌드
+
+[uv](https://docs.astral.sh/uv/)가 필요하다.
+
+```sh
+uv run build.py
+uv run pytest
+```
+
+`build.py`는 `lexicon.toml`과 Noto Sans KR 가변 폰트를 읽어 `fonts/AITiSans-Regular.ttf`와 `fonts/AITiSans-Regular.woff2`를 만든다. 원본 폰트는 google/fonts 저장소의 커밋과 sha256을 고정해 `.cache/`에 내려받는다. 입력이 같으면 출력 파일의 바이트도 같다.
+
+빌드는 다음 경우에 멈춘다.
+
+- 내려받은 원본의 sha256이 다르다.
+- `lexicon.toml`의 항목이 형식에 맞지 않는다. 오류 메시지가 몇 번째 항목인지 알려 준다.
+- 밑줄을 칠 글자가 원 폰트의 GPOS에 쓰인다. GPOS는 글자 사이 간격을 조정하는 표여서, 그런 글자를 다른 글리프로 바꾸면 간격이 달라진다.
+
+`uv run pytest`는 만들어진 폰트를 검사한다. HarfBuzz와 CoreText로 구절마다 밑줄이 맞게 쳐지는지, 밑줄이 없는 글이 원 폰트와 같은 글리프와 폭으로 나오는지, 원 폰트의 OpenType 기능이 그대로 동작하는지 본다. Chrome이 있으면 헤드리스로 화면을 찍어 밑줄이 구절 아래에만 있는지 픽셀로 비교한다. CoreText 검사는 macOS에서만 돈다.
+
+## 단어집 고치기
+
+1. `lexicon.toml`에 항목을 넣거나 고친다.
+2. 경계 조건을 넣었으면 `tests/test_ground_truth.py`에 밑줄이 쳐져야 하는 문장과 쳐지면 안 되는 문장을 더한다.
+3. `uv run build.py`와 `uv run pytest`를 돌리고, 다시 만들어진 폰트 파일을 함께 커밋한다.
+
+## 라이선스
+
+- `fonts/`의 폰트 파일은 [SIL Open Font License 1.1](fonts/OFL.txt)을 따른다. Noto Sans KR의 수정본이고, 원 저작권 표시는 `Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'`다. 예약된 이름 `Source`는 이 폰트의 이름에 쓰지 않는다.
+- 코드와 단어집은 [GPL-3.0](LICENSE)을 따른다.
