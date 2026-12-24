@@ -10,6 +10,11 @@
   src: url("fonts/AITiSans-Regular.woff2") format("woff2");
   font-display: block;
 }
+@font-face {
+  font-family: "AI Ti Sans Red";
+  src: url("fonts/AITiSansRed-Regular.woff2") format("woff2");
+  font-display: block;
+}
 :root {
   color-scheme: light;
   --background: oklch(0.985 0 0);
@@ -56,6 +61,7 @@ header {
   margin-bottom: 12px;
 }
 h1 { margin: 0; font-size: var(--text-title); font-weight: 600; text-wrap: balance; }
+.options { display: flex; flex-wrap: wrap; gap: 4px; margin-inline: -8px; }
 label {
   display: inline-flex;
   align-items: center;
@@ -84,6 +90,7 @@ textarea {
 textarea:hover { border-color: var(--muted-foreground); }
 input:focus-visible, textarea:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 body:has(#conditional:checked) textarea { font-feature-settings: "ss01"; }
+body:has(#red:checked) textarea { font-family: "AI Ti Sans Red", sans-serif; }
 .hint { margin: 12px 0 0; font-size: var(--text-caption); color: var(--muted-foreground); }
 </style>
 </head>
@@ -91,7 +98,10 @@ body:has(#conditional:checked) textarea { font-feature-settings: "ss01"; }
 <main>
   <header>
     <h1>AI Ti Sans</h1>
-    <label><input type="checkbox" id="conditional"> Conditional entries</label>
+    <div class="options">
+      <label><input type="checkbox" id="red"> Red underline</label>
+      <label><input type="checkbox" id="conditional"> Conditional entries</label>
+    </div>
   </header>
   <textarea lang="ko" spellcheck="false" aria-label="Korean sample text">
 이번 업데이트는 중대한 전환점입니다. 속도뿐만 아니라 안정성도 좋아졌습니다.
@@ -99,7 +109,13 @@ body:has(#conditional:checked) textarea { font-feature-settings: "ss01"; }
 이 기능은 핵심 역할을 합니다. 저는 찬성하는 쪽입니다.
 자, 그럼 본격적으로 살펴보겠습니다.
 범위를 넓혔고, 아마 다음 주면 끝날 겁니다. 잘 부탁드립니다.</textarea>
-  <p class="hint">Type or paste Korean text. Phrases that read as AI-written get a wavy underline. Conditional entries are phrases that read as AI-written only in some contexts.</p>
+  <p class="hint">Type or paste Korean text. Phrases that read as AI-written get a wavy underline. Conditional entries are phrases that read as AI-written only in some contexts. Red underline switches the text to AI Ti Sans Red.</p>
 </main>
+<script>
+for (const id of new URLSearchParams(location.search).keys()) {
+  const checkbox = document.getElementById(id);
+  if (checkbox) checkbox.checked = true;
+}
+</script>
 </body>
 </html>
