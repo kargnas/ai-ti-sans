@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, get_args
 
+from fontTools.colorLib.builder import buildCOLR, buildCPAL
 from fontTools.otlLib.builder import buildCoverage
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
@@ -20,8 +21,7 @@ ROOT = Path(__file__).resolve().parent
 LEXICON_PATH = ROOT / "lexicon.toml"
 SOURCE_PATH = ROOT / ".cache" / "NotoSansKR-VF.ttf"
 BASE_PATH = ROOT / ".cache" / "NotoSansKR-400.ttf"
-TTF_PATH = ROOT / "fonts" / "AITiSans-Regular.ttf"
-WOFF2_PATH = ROOT / "fonts" / "AITiSans-Regular.woff2"
+FONTS_DIR = ROOT / "fonts"
 SOURCE_URL = (
     "https://raw.githubusercontent.com/google/fonts/b38c5c93af322c45f633e17ac440ec1e6c94d489"
     "/ofl/notosanskr/NotoSansKR%5Bwght%5D.ttf"
@@ -36,17 +36,21 @@ WAVE_PEAK = 0.45
 DEFAULT_FEATURES = ("calt", "rclt", "ccmp")
 CONDITIONAL_FEATURE = "ss01"
 
-NAMES = {
-    1: "AI Ti Sans",
-    2: "Regular",
-    3: "1.000;AITiSans-Regular",
-    4: "AI Ti Sans Regular",
-    5: "Version 1.000",
-    6: "AITiSans-Regular",
-    10: "AI Ti Sans underlines Korean phrases that read as AI-written. "
-    "Modified version of Noto Sans KR Regular, licensed under the SIL Open Font License 1.1.",
-}
 REMOVED_NAME_IDS = (16, 17, 25)
+COLR_TEXT_COLOR = 0xFFFF
+
+
+@dataclass(frozen=True)
+class Edition:
+    family: str
+    underline_rgb: tuple[int, int, int] | None
+
+    @property
+    def postscript_name(self) -> str:
+        return f"{self.family.replace(' ', '')}-Regular"
+
+
+EDITIONS = (Edition("AI Ti Sans", None), Edition("AI Ti Sans Red", (250, 43, 64)))
 
 Left = Literal["any", "word-start"]
 Right = Literal["any", "word-end", "particle"]
@@ -418,11 +422,31 @@ def referenced_glyphs(table: ot.BaseTable) -> set[str]:
     return found
 
 
-def set_identity(font: TTFont) -> None:
+def paint_underlines(font: TTFont, underlined: Mapping[str, str], rgb: tuple[int, int, int]) -> None:
+    glyf = font["glyf"]
+    layers = {
+        glyph: [(part.glyphName, COLR_TEXT_COLOR if part.glyphName == base else 0) for part in glyf[glyph].components]
+        for base, glyph in underlined.items()
+    }
+    font["COLR"] = buildCOLR(layers, version=0)
+    font["CPAL"] = buildCPAL([[(*(channel / 255 for channel in rgb), 1.0)]])
+
+
+def set_identity(font: TTFont, edition: Edition) -> None:
+    names = {
+        1: edition.family,
+        2: "Regular",
+        3: f"1.000;{edition.postscript_name}",
+        4: f"{edition.family} Regular",
+        5: "Version 1.000",
+        6: edition.postscript_name,
+        10: f"{edition.family} underlines Korean phrases that read as AI-written. "
+        "Modified version of Noto Sans KR Regular, licensed under the SIL Open Font License 1.1.",
+    }
     name = font["name"]
-    for name_id in (*NAMES, *REMOVED_NAME_IDS):
+    for name_id in (*names, *REMOVED_NAME_IDS):
         name.removeNames(nameID=name_id)
-    for name_id, value in NAMES.items():
+    for name_id, value in names.items():
         name.setName(value, name_id, 3, 1, 0x409)
     font["head"].fontRevision = 1.0
     font["head"].macStyle &= ~0b11
@@ -447,17 +471,23 @@ def main() -> None:
     positioned = sorted(set(underlined) & referenced_glyphs(font["GPOS"].table))
     if positioned:
         sys.exit(f"GPOS positions glyphs that get underlined, which would change their spacing: {', '.join(positioned)}")
-    set_identity(font)
 
-    replace_file(TTF_PATH, font.save)
-    font.flavor = "woff2"
-    replace_file(WOFF2_PATH, font.save)
+    written = []
+    for edition in EDITIONS:
+        set_identity(font, edition)
+        if edition.underline_rgb:
+            paint_underlines(font, underlined, edition.underline_rgb)
+        for flavor, suffix in ((None, ".ttf"), ("woff2", ".woff2")):
+            font.flavor = flavor
+            path = FONTS_DIR / (edition.postscript_name + suffix)
+            replace_file(path, font.save)
+            written.append(path)
 
     conditional = sum(entry.conditional for entry in lexicon.entries)
     print(f"entries           {len(lexicon.entries) - conditional} default, {conditional} conditional (ss01)")
     print(f"underlined glyphs {len(underlined)}")
     print(f"GSUB lookups      {lookups_before} -> {len(font['GSUB'].table.LookupList.Lookup)}")
-    for path in (TTF_PATH, WOFF2_PATH):
+    for path in written:
         print(f"{path.relative_to(ROOT)!s:<34}{path.stat().st_size:>10,} bytes")
     print(f"elapsed           {time.monotonic() - started:.1f} s")
 
