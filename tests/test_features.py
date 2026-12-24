@@ -3,7 +3,7 @@ import itertools
 import pytest
 from fontTools.ttLib import TTFont
 
-from support import BUILT, ORIGINAL, harfbuzz_shape
+from support import ORIGINAL, font_file, harfbuzz_shape
 
 PROBES = [
     "office affluent fjord AVATAR Toyota WAVE LT Ty",
@@ -26,10 +26,11 @@ def original_feature_tags() -> list[str]:
 
 
 @pytest.mark.parametrize("tag", original_feature_tags())
-def test_feature_shapes_like_original(tag):
+def test_feature_shapes_like_original(edition, tag):
+    built = font_file(edition, "ttf")
     exercised = False
     for (direction, language, probe), value in itertools.product(SETTINGS, [False, True]):
         original = harfbuzz_shape(ORIGINAL, probe, {tag: value}, language, direction)
-        assert harfbuzz_shape(BUILT, probe, {tag: value}, language, direction) == original, (direction, language, probe, value)
+        assert harfbuzz_shape(built, probe, {tag: value}, language, direction) == original, (direction, language, probe, value)
         exercised = exercised or original != harfbuzz_shape(ORIGINAL, probe, {}, language, direction)
     assert exercised, f"no probe changes when {tag} is switched"

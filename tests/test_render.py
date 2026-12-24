@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageChops, ImageOps
 
-from support import ROOT, parse_marked
+from support import RED_EDITION, ROOT, parse_marked
 
 CHROME = next(
     (
@@ -22,8 +22,6 @@ CHROME = next(
     ),
     None,
 )
-PAGE = ROOT / ".cache" / "render-check.html"
-SCREENSHOT = ROOT / ".cache" / "render-check.png"
 FONT_SIZE = 32
 ROW_HEIGHT = 64
 WIDTH = 1200
@@ -51,7 +49,20 @@ def runs(underlined: set[int]) -> list[tuple[int, int]]:
     return spans
 
 
-def write_page(rows: list[tuple[bool, str, list[tuple[int, int]]]]) -> None:
+def colored_pixels(image: Image.Image) -> Image.Image:
+    red, green, _ = image.split()
+    return ImageChops.difference(red, green).point(lambda delta: 255 * (delta > 64))
+
+
+def ink_box(image: Image.Image) -> tuple[int, int, int, int] | None:
+    return image.convert("L").point(lambda luma: 255 * (luma < 128)).getbbox()
+
+
+def same_box(one: tuple | None, other: tuple | None) -> bool:
+    return bool(one and other) and all(abs(a - b) <= TOLERANCE for a, b in zip(one, other))
+
+
+def write_page(page: Path, edition: str, rows: list[tuple[bool, str, list[tuple[int, int]]]]) -> None:
     divs = []
     for number, (ss01, text, spans) in enumerate(rows):
         for offset, family in enumerate(("Built", "Original")):
@@ -59,11 +70,11 @@ def write_page(rows: list[tuple[bool, str, list[tuple[int, int]]]]) -> None:
             classes = family + (" ss01" if ss01 else "")
             data = html.escape(json.dumps(spans))
             divs.append(f'<div class="{classes}" style="top: {top}px" data-runs="{data}">{html.escape(text)}</div>')
-    PAGE.write_text(
+    page.write_text(
         f"""<!doctype html>
 <meta charset="utf-8">
 <style>
-@font-face {{ font-family: Built; src: url("../fonts/AITiSans-Regular.woff2") format("woff2"); }}
+@font-face {{ font-family: Built; src: url("../fonts/{edition}.woff2") format("woff2"); }}
 @font-face {{ font-family: Original; src: url("NotoSansKR-400.ttf") format("truetype"); }}
 body {{ margin: 0; background: #fff; color: #000; }}
 div {{ position: absolute; left: 16px; height: {ROW_HEIGHT}px; font-size: {FONT_SIZE}px; line-height: normal; white-space: nowrap; }}
@@ -92,7 +103,7 @@ document.fonts.ready.then(() => {{
     )
 
 
-def chrome(profile: Path, height: int, mode: str) -> str:
+def chrome(page: Path, profile: Path, height: int, mode: str) -> str:
     return subprocess.run(
         [
             CHROME,
@@ -106,7 +117,7 @@ def chrome(profile: Path, height: int, mode: str) -> str:
             f"--window-size={WIDTH},{height}",
             "--virtual-time-budget=5000",
             mode,
-            PAGE.as_uri(),
+            page.as_uri(),
         ],
         capture_output=True,
         text=True,
@@ -116,35 +127,45 @@ def chrome(profile: Path, height: int, mode: str) -> str:
 
 
 @pytest.mark.skipif(CHROME is None, reason="Google Chrome or Chromium is not installed")
-def test_chrome_draws_underlines_only_under_expected_phrases(tmp_path):
+def test_chrome_draws_underlines_only_under_expected_phrases(edition, tmp_path):
     rows = [(ss01, text, runs(underlined)) for ss01, (text, underlined) in ((s, parse_marked(m)) for s, m in ROWS)]
-    write_page(rows)
+    page = ROOT / ".cache" / f"render-check-{edition}.html"
+    screenshot_path = page.with_suffix(".png")
+    write_page(page, edition, rows)
     height = 2 * len(rows) * ROW_HEIGHT
 
-    dom = chrome(tmp_path / "dom-profile", height, "--dump-dom")
+    dom = chrome(page, tmp_path / "dom-profile", height, "--dump-dom")
     report = json.loads(html.unescape(re.search(r'<pre id="out">(.*?)</pre>', dom, re.S).group(1)))
     assert sorted(report["fonts"]) == ["Built:loaded", "Original:loaded"]
 
-    chrome(tmp_path / "screenshot-profile", height, f"--screenshot={SCREENSHOT}")
-    screenshot = Image.open(SCREENSHOT).convert("RGB")
+    chrome(page, tmp_path / "screenshot-profile", height, f"--screenshot={screenshot_path}")
+    screenshot = Image.open(screenshot_path).convert("RGB")
     row_pixels = ROW_HEIGHT * SCALE
 
     for number, ((_, text, spans), rects) in enumerate(zip(rows, report["rows"])):
         top = 2 * number * row_pixels
         built = screenshot.crop((0, top, screenshot.width, top + row_pixels))
         original = screenshot.crop((0, top + row_pixels, screenshot.width, top + 2 * row_pixels))
-        difference = ImageChops.difference(built, original)
+        colored = colored_pixels(built)
+        if edition == RED_EDITION:
+            underline = colored
+        else:
+            assert colored.getbbox() is None, f"{text!r}: the underline is not in the text color"
+            underline = ImageChops.difference(built, original)
         if not spans:
-            assert difference.getbbox() is None, f"{text!r} renders differently from the original"
+            assert underline.getbbox() is None, f"{text!r} has an underline or renders differently from the original"
+            assert same_box(ink_box(built), ink_box(original)), f"{text!r}: the text is not where the original has it"
             continue
-        outside = difference.copy()
+        outside = underline.copy()
         for left, right in ((round(left * SCALE), round(right * SCALE)) for left, right in rects):
             window = (left - TOLERANCE, 0, right + TOLERANCE + 1, row_pixels)
-            changed = difference.crop(window).getbbox()
+            changed = underline.crop(window).getbbox()
             assert changed, f"{text!r}: nothing drawn under {left}..{right}"
             first_x, first_y, end_x, _ = (changed[0] + window[0], changed[1], changed[2] + window[0], changed[3])
             assert first_x <= left + TOLERANCE and end_x - 1 >= right - TOLERANCE, f"{text!r}: underline does not span {left}..{right}"
             ink_bottom = ImageOps.invert(original.crop((left, 0, right, row_pixels)).convert("L")).getbbox()[3]
             assert first_y >= ink_bottom, f"{text!r}: underline reaches into the text above it"
-            outside.paste((0, 0, 0), window)
+            above = (left, 0, right, first_y)
+            assert same_box(ink_box(built.crop(above)), ink_box(original.crop(above))), f"{text!r}: text is missing above the underline"
+            outside.paste(0, window)
         assert outside.getbbox() is None, f"{text!r}: pixels change outside the expected phrases at {outside.getbbox()}"

@@ -1,6 +1,6 @@
 import pytest
 
-from support import BUILT, ORIGINAL, coretext_shape, harfbuzz_shape, macos_only, original_glyph_count
+from support import ORIGINAL, coretext_shape, font_file, harfbuzz_shape, macos_only, original_glyph_count
 
 CORPUS = [
     "그 흐름 안에서 가능한 범위 안에서 진행하고자 합니다.",
@@ -28,10 +28,10 @@ def assert_same_layout(built, original, text) -> bool:
 @pytest.mark.parametrize("direction", ["ltr", "ttb"])
 @pytest.mark.parametrize("language", [None, "ko"])
 @pytest.mark.parametrize("ss01", [False, True], ids=["default", "ss01"])
-def test_harfbuzz_layout_matches_original(direction, language, ss01):
+def test_harfbuzz_layout_matches_original(edition, direction, language, ss01):
     underlined = [
         assert_same_layout(
-            harfbuzz_shape(BUILT, text, {"ss01": ss01}, language, direction),
+            harfbuzz_shape(font_file(edition, "ttf"), text, {"ss01": ss01}, language, direction),
             harfbuzz_shape(ORIGINAL, text, {"ss01": ss01}, language, direction),
             text,
         )
@@ -43,10 +43,12 @@ def test_harfbuzz_layout_matches_original(direction, language, ss01):
 @macos_only
 @pytest.mark.parametrize("language", [None, "ko"])
 @pytest.mark.parametrize("ss01", [False, True], ids=["default", "ss01"])
-def test_coretext_layout_matches_original(language, ss01):
+def test_coretext_layout_matches_original(edition, language, ss01):
     underlined = [
         assert_same_layout(
-            coretext_shape(BUILT, text, ss01, language), coretext_shape(ORIGINAL, text, ss01, language), text
+            coretext_shape(font_file(edition, "ttf"), text, ss01, language),
+            coretext_shape(ORIGINAL, text, ss01, language),
+            text,
         )
         for text in CORPUS
     ]

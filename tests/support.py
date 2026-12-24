@@ -8,12 +8,17 @@ import pytest
 import uharfbuzz as hb
 
 ROOT = Path(__file__).resolve().parents[1]
-BUILT = ROOT / "fonts" / "AITiSans-Regular.ttf"
-BUILT_WOFF2 = ROOT / "fonts" / "AITiSans-Regular.woff2"
+TEXT_COLOR_EDITION = "AITiSans-Regular"
+RED_EDITION = "AITiSansRed-Regular"
+EDITIONS = (TEXT_COLOR_EDITION, RED_EDITION)
 ORIGINAL = ROOT / ".cache" / "NotoSansKR-400.ttf"
 LEXICON = tomllib.loads((ROOT / "lexicon.toml").read_text(encoding="utf-8"))
 
 HANGUL = "가-힣"
+
+
+def font_file(edition: str, extension: str) -> Path:
+    return ROOT / "fonts" / f"{edition}.{extension}"
 
 
 def is_underlinable(char: str) -> bool:
@@ -117,13 +122,14 @@ def coretext_shape(path: Path, text: str, ss01: bool, language: str | None = Non
     return glyphs
 
 
-def harfbuzz_underlined(text: str, ss01: bool, language: str | None) -> set[int]:
-    shaped = harfbuzz_shape(BUILT, text, {"ss01": ss01}, language)
+def harfbuzz_underlined(edition: str, text: str, ss01: bool, language: str | None) -> set[int]:
+    shaped = harfbuzz_shape(font_file(edition, "ttf"), text, {"ss01": ss01}, language)
     return {cluster for glyph, cluster, *_ in shaped if glyph >= original_glyph_count()}
 
 
-def coretext_underlined(text: str, ss01: bool, language: str | None) -> set[int]:
-    return {index for glyph, index, *_ in coretext_shape(BUILT, text, ss01, language) if glyph >= original_glyph_count()}
+def coretext_underlined(edition: str, text: str, ss01: bool, language: str | None) -> set[int]:
+    shaped = coretext_shape(font_file(edition, "ttf"), text, ss01, language)
+    return {index for glyph, index, *_ in shaped if glyph >= original_glyph_count()}
 
 
 macos_only = pytest.mark.skipif(sys.platform != "darwin", reason="CoreText exists only on macOS")
