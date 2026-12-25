@@ -103,6 +103,25 @@ document.fonts.ready.then(() => {{
     )
 
 
+def write_weights_page(page: Path, edition: str, text: str) -> None:
+    rows = [
+        f'<div style="top: {number * ROW_HEIGHT}px; font-weight: {weight}; font-feature-settings: {features}">{html.escape(text)}</div>'
+        for number, (weight, features) in enumerate((w, f) for w in ("normal", "bold") for f in ("normal", "'ss01'"))
+    ]
+    page.write_text(
+        f"""<!doctype html>
+<meta charset="utf-8">
+<style>
+@font-face {{ font-family: Built; src: url("../fonts/{edition}.woff2") format("woff2"); }}
+body {{ margin: 0; background: #fff; color: #000; }}
+div {{ position: absolute; left: 16px; height: {ROW_HEIGHT}px; font: {FONT_SIZE}px Built; line-height: normal; white-space: nowrap; }}
+</style>
+{chr(10).join(rows)}
+""",
+        encoding="utf-8",
+    )
+
+
 def chrome(page: Path, profile: Path, height: int, mode: str) -> str:
     return subprocess.run(
         [
@@ -169,3 +188,24 @@ def test_chrome_draws_underlines_only_under_expected_phrases(edition, tmp_path):
             assert same_box(ink_box(built.crop(above)), ink_box(original.crop(above))), f"{text!r}: text is missing above the underline"
             outside.paste(0, window)
         assert outside.getbbox() is None, f"{text!r}: pixels change outside the expected phrases at {outside.getbbox()}"
+
+
+@pytest.mark.skipif(CHROME is None, reason="Google Chrome or Chromium is not installed")
+def test_chrome_draws_letters_the_same_with_or_without_an_underline(edition, tmp_path):
+    page = ROOT / ".cache" / f"weights-check-{edition}.html"
+    screenshot_path = page.with_suffix(".png")
+    write_weights_page(page, edition, "범위를 넓혔습니다. 아마 될 겁니다.")
+    chrome(page, tmp_path / "profile", 4 * ROW_HEIGHT, f"--screenshot={screenshot_path}")
+    screenshot = Image.open(screenshot_path).convert("RGB")
+    row_pixels = ROW_HEIGHT * SCALE
+    plain, underlined, bold, bold_underlined = (
+        screenshot.crop((0, number * row_pixels, screenshot.width, (number + 1) * row_pixels)) for number in range(4)
+    )
+
+    assert ImageChops.difference(plain, bold).getbbox(), "bold text is drawn like regular text"
+    for weight, without, with_underline in (("regular", plain, underlined), ("bold", bold, bold_underlined)):
+        assert ImageChops.difference(without, with_underline).getbbox(), f"{weight}: no underline is drawn with ss01"
+        _, top, _, bottom = ink_box(without)
+        letters = (0, top, screenshot.width, bottom)
+        changed = ImageChops.difference(without.crop(letters), with_underline.crop(letters)).getbbox()
+        assert changed is None, f"{weight}: the underline changes how the letters above it are drawn, at {changed}"
