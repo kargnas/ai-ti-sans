@@ -4,8 +4,8 @@
 
 ## 생성물
 
-- `fonts/`의 `AITiSans-Regular`와 `AITiSansRed-Regular`는 각각 `.ttf`와 `.woff2`가 있고, 네 파일 모두 `uv run build.py`가 만든다. 손으로 고치지 않는다.
-- `build.py`나 `lexicon.toml`을 바꿨으면 다시 만든 폰트 파일을 같은 커밋에 넣는다. 빌드는 같은 입력에 같은 바이트를 내므로, 커밋한 뒤 한 번 더 빌드해서 `git status`가 깨끗한지 본다.
+- `fonts/`의 TTF 두 개와 `webfont/`의 모든 파일은 `uv run build.py`가 만든다. 손으로 고치지 않는다.
+- `build.py`나 `lexicon.toml`을 바꿨으면 다시 만든 `fonts/`와 `webfont/`의 파일을 같은 커밋에 넣는다. 빌드는 같은 입력에 같은 바이트를 내므로, 커밋한 뒤 한 번 더 빌드해서 `git status`가 깨끗한지 본다.
 - `docs/preview.png`와 `docs/preview-red.png`는 `index.html`과 `index.html?red`를 헤드리스 Chrome으로 찍은 것이다. 표본 문장, 밑줄 모양, 페이지 모양이 바뀌면 둘 다 다시 찍는다.
 
 ```sh
@@ -24,6 +24,11 @@ shoot preview-red.png "?red"
 - 문맥을 봐야 판단할 수 있는 항목은 `conditional = true`로 두고, `note`에 그 말이 정상으로 쓰이는 경우를 적는다.
 - 횟수, 목록 길이, 문장 구조처럼 구절 하나로 판단할 수 없는 티는 단어집에 넣지 않는다.
 - 경계 조건을 더하거나 바꾸면 `tests/test_ground_truth.py`에 손으로 쓴 사례를 더한다. `tests/support.py`의 정규식 오라클은 단어집을 그대로 읽으므로 단어집의 실수를 잡지 못한다.
+
+## 웹폰트 조각
+
+- 밑줄 규칙이 보는 글자는 모두 한 조각에 둔다. 브라우저가 치환 규칙을 조각마다 따로 적용해서, 구절의 글자가 두 조각에 나뉘면 밑줄이 사라진다. 이 글자들은 `build.py`가 치환 규칙에서 계산한다. 목록을 손으로 적지 않는다.
+- AI Ti Sans Red의 모든 조각에 색 글리프 테이블을 남긴다. 테이블이 없는 조각의 글자는 macOS의 Chrome에서 옆 글자보다 굵게 그려진다.
 
 ## 원 폰트와의 관계
 
