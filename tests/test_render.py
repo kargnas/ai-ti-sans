@@ -34,8 +34,10 @@ ROWS = [
     (False, "그 [흐름 안에서] [가능한 범위 안에서] 진행[하고자 합니다]."),
     (False, "[자],[ 그럼] 시험은 끝났다[ ]—[ ]정상이다."),
     (False, "속도[가 아니라], 안정성[이 중요합니다]. [중대한 전환점]"),
-    (False, "범위를 넓혔습니다. 아마 될 겁니다."),
-    (True, "범위를 [넓혔]습니다. [아마] 될 겁니다."),
+    (False, "“조회수”[보다] “저장 수”를 [말씀해 주세]요."),
+    (False, "검색·구매, A·V, 1·2"),
+    (True, "온[·]오프라인 A·V 서울 · 부산"),
+    (True, "검색[·]구매의 [핵심은] [풍요]로운 [층위]다."),
 ]
 FALLBACKS_THAT_LOOK_DIFFERENT = ("serif", "monospace")
 MIXED_SCRIPT_ROWS = [
@@ -220,7 +222,7 @@ def test_chrome_draws_underlines_only_under_expected_phrases(edition, tmp_path):
 def test_chrome_draws_letters_the_same_with_or_without_an_underline(edition, tmp_path):
     page = ROOT / ".cache" / f"weights-check-{edition}.html"
     screenshot_path = page.with_suffix(".png")
-    write_weights_page(page, edition, "범위를 넓혔습니다. 아마 될 겁니다.")
+    write_weights_page(page, edition, "검색·구매의 핵심은 풍요로운 층위다.")
     chrome(page, tmp_path / "profile", 4 * ROW_HEIGHT, f"--screenshot={screenshot_path}")
     screenshot = Image.open(screenshot_path).convert("RGB")
     row_pixels = ROW_HEIGHT * SCALE

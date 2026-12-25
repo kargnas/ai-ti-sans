@@ -14,8 +14,9 @@ BROKEN = {
     "empty phrase": '{ phrase = "" }',
     "unclosed": '{ phrase = "흐[름" }',
     "no glyph": '{ phrase = "흐름😀" }',
-    "no Hangul syllable or space": '{ phrase = "?!" }',
+    "no Hangul syllable, space or middle dot": '{ phrase = "?!" }',
     "duplicate": VALID,
+    "middle dot must be": '{ phrase = "·", left = "cjk" }',
 }
 
 
