@@ -31,19 +31,18 @@ TOLERANCE = 1 * SCALE
 ROWS = [
     (False, "오늘은 날씨가 맑아서 산책을 다녀왔습니다."),
     (False, "피해자와 해당신청서, 오른쪽입니다. Version 2.0, 12월?"),
-    (False, "그 [흐름 안에서] [가능한 범위 안에서] 진행[하고자 합니다]."),
+    (False, "그 [흐름 안에서] [가능한 범위 안에서] [편이 낫습니다]."),
     (False, "[자],[ 그럼] 시험은 끝났다[ ]—[ ]정상이다."),
-    (False, "속도[가 아니라], 안정성[이 중요합니다]. [중대한 전환점]"),
-    (False, "“조회수”[보다] “저장 수”를 [말씀해 주세]요."),
-    (False, "검색·구매, A·V, 1·2"),
-    (True, "온[·]오프라인 A·V 서울 · 부산"),
-    (True, "검색[·]구매의 [핵심은] [풍요]로운 [층위]다."),
+    (False, "[결론적으로], 문장을 [다듬어 드리겠]습니다. [중대한 전환점]"),
+    (False, "조회수[보다 ]“저장 수”가 [중요한 역할을 합니다]."),
+    (True, "[따라서], 속도[가 아니라], 안정성[이 중요합니다]."),
+    (True, "[해자]와 [풍요]로운 [첫걸음], 어느[ 쪽이] 나은가."),
 ]
 FALLBACKS_THAT_LOOK_DIFFERENT = ("serif", "monospace")
 MIXED_SCRIPT_ROWS = [
     ("", "當身당신漢字 흐름 안에서 韓國 100% → ①②③ ★ ℃ ㎡ 「인용」 《책》"),
-    ("", "これは日本語、カタカナと漢字。「引用」ァ ヴ 令和、결론적으로時代 속도가 아니라，"),
-    ("font-feature-settings: 'ss01'", "範圍를 넓혔습니다. 아마漢字 될 겁니다。 해자와 垓子 ㈜ ㉠ ♥"),
+    ("", "これは日本語、カタカナと漢字。「引用」ァ ヴ 令和、흐름 안에서時代 결론적으로，"),
+    ("font-feature-settings: 'ss01'", "範圍가 풍요롭고 첫걸음漢字 입니다。 해자와 垓子 ㈜ ㉠ ♥"),
     ("font-weight: bold", "當身당신漢字 흐름 안에서 韓國 アイウ → ①②③ 「인용」"),
 ]
 
@@ -222,7 +221,7 @@ def test_chrome_draws_underlines_only_under_expected_phrases(edition, tmp_path):
 def test_chrome_draws_letters_the_same_with_or_without_an_underline(edition, tmp_path):
     page = ROOT / ".cache" / f"weights-check-{edition}.html"
     screenshot_path = page.with_suffix(".png")
-    write_weights_page(page, edition, "검색·구매의 핵심은 풍요로운 층위다.")
+    write_weights_page(page, edition, "해자와 풍요로운 첫걸음입니다.")
     chrome(page, tmp_path / "profile", 4 * ROW_HEIGHT, f"--screenshot={screenshot_path}")
     screenshot = Image.open(screenshot_path).convert("RGB")
     row_pixels = ROW_HEIGHT * SCALE
