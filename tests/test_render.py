@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageChops, ImageOps
 
-from support import RED_EDITION, ROOT, parse_marked
+from support import RED_EDITION, ROOT, parse_marked, red_pixels
 
 CHROME = next(
     (
@@ -47,11 +47,6 @@ def runs(underlined: set[int]) -> list[tuple[int, int]]:
         else:
             spans.append((index, index + 1))
     return spans
-
-
-def red_pixels(image: Image.Image) -> Image.Image:
-    red, green, blue = image.split()
-    return ImageChops.subtract(red, ImageChops.lighter(green, blue)).point(lambda delta: 255 * (delta > 64))
 
 
 def ink_box(image: Image.Image) -> tuple[int, int, int, int] | None:

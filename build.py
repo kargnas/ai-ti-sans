@@ -37,7 +37,6 @@ DEFAULT_FEATURES = ("calt", "rclt", "ccmp")
 CONDITIONAL_FEATURE = "ss01"
 
 REMOVED_NAME_IDS = (16, 17, 25)
-COLR_TEXT_COLOR = 0xFFFF
 
 
 @dataclass(frozen=True)
@@ -422,13 +421,23 @@ def referenced_glyphs(table: ot.BaseTable) -> set[str]:
     return found
 
 
-def paint_underlines(font: TTFont, underlined: Mapping[str, str], rgb: tuple[int, int, int]) -> None:
-    glyf = font["glyf"]
-    layers = {
-        glyph: [(part.glyphName, COLR_TEXT_COLOR if part.glyphName == base else 0) for part in glyf[glyph].components]
-        for base, glyph in underlined.items()
-    }
-    font["COLR"] = buildCOLR(layers, version=0)
+def separate_and_paint_underlines(font: TTFont, underlined: Mapping[str, str], rgb: tuple[int, int, int]) -> None:
+    glyf, hmtx, vmtx = font["glyf"], font["hmtx"], font["vmtx"]
+    gsub = font["GSUB"].table
+    wave_of = {glyph: glyf[glyph].components[-1].glyphName for glyph in underlined.values()}
+    # Browsers smooth and embolden color glyphs differently from text, so the letter keeps its own glyph after a zero-width wave.
+    # WebKit gives every glyph of a space character the width of a space, so an underlined space stays one glyph.
+    separated = {glyph: [wave_of[glyph], base] for base, glyph in underlined.items() if glyf[base].numberOfContours}
+    for wave in set(wave_of.values()):
+        hmtx[wave] = (0, hmtx[wave][1])
+        vmtx[wave] = (0, vmtx[wave][1])
+    separate = ot.MultipleSubst()
+    separate.mapping = separated
+    gsub.LookupList.Lookup.append(lookup(2, [separate]))
+    for tag in (*DEFAULT_FEATURES, CONDITIONAL_FEATURE):
+        register_feature(gsub, tag, [len(gsub.LookupList.Lookup) - 1])
+    painted = {wave: wave for wave in wave_of.values()} | {glyph: wave for glyph, wave in wave_of.items() if glyph not in separated}
+    font["COLR"] = buildCOLR({glyph: [(wave, 0)] for glyph, wave in painted.items()}, version=0)
     font["CPAL"] = buildCPAL([[(*(channel / 255 for channel in rgb), 1.0)]])
 
 
@@ -476,7 +485,7 @@ def main() -> None:
     for edition in EDITIONS:
         set_identity(font, edition)
         if edition.underline_rgb:
-            paint_underlines(font, underlined, edition.underline_rgb)
+            separate_and_paint_underlines(font, underlined, edition.underline_rgb)
         for flavor, suffix in ((None, ".ttf"), ("woff2", ".woff2")):
             font.flavor = flavor
             path = FONTS_DIR / (edition.postscript_name + suffix)

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 import uharfbuzz as hb
+from PIL import Image, ImageChops
 
 ROOT = Path(__file__).resolve().parents[1]
 TEXT_COLOR_EDITION = "AITiSans-Regular"
@@ -19,6 +20,11 @@ HANGUL = "가-힣"
 
 def font_file(edition: str, extension: str) -> Path:
     return ROOT / "fonts" / f"{edition}.{extension}"
+
+
+def red_pixels(image: Image.Image) -> Image.Image:
+    red, green, blue = image.split()
+    return ImageChops.subtract(red, ImageChops.lighter(green, blue)).point(lambda delta: 255 * (delta > 64))
 
 
 def is_underlinable(char: str) -> bool:
