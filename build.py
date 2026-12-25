@@ -74,13 +74,10 @@ class Edition:
 
 EDITIONS = (Edition("AI Ti Sans", None), Edition("AI Ti Sans Red", (250, 43, 64)))
 
-Left = Literal["any", "word-start", "cjk"]
-Right = Literal["any", "word-end", "particle", "cjk"]
+Left = Literal["any", "word-start"]
+Right = Literal["any", "word-end", "particle"]
 ENTRY_KEYS = {"phrase", "left", "right", "conditional", "source", "note"}
 HANGUL_SYLLABLES = "".join(map(chr, range(0xAC00, 0xD7A4)))
-MIDDLE_DOT = "·"
-CJK_START = 0x2E80
-IDEOGRAPHIC_SPACE = 0x3000
 
 
 @dataclass(frozen=True)
@@ -105,12 +102,8 @@ def is_hangul_syllable(char: str) -> bool:
     return "\uac00" <= char <= "\ud7a3"
 
 
-def is_cjk(codepoint: int) -> bool:
-    return codepoint >= CJK_START and codepoint != IDEOGRAPHIC_SPACE
-
-
 def is_underlinable(char: str) -> bool:
-    return char in (" ", MIDDLE_DOT) or is_hangul_syllable(char)
+    return char == " " or is_hangul_syllable(char)
 
 
 def parse_positions(phrase: str) -> tuple[str, ...]:
@@ -158,10 +151,7 @@ def parse_entry(item: object, cmap: Mapping[int, str]) -> Entry:
     if missing:
         raise LexiconError(f"the font has no glyph for {''.join(missing)!r}")
     if not any(is_underlinable(char) for position in positions for char in position):
-        raise LexiconError("no Hangul syllable, space or middle dot to underline")
-    # The font kerns a middle dot beside Latin letters but never beside Hangul, so only there an underlined glyph keeps the spacing.
-    if MIDDLE_DOT in phrase and (phrase, left, right) != (MIDDLE_DOT, "cjk", "cjk"):
-        raise LexiconError('a middle dot must be the whole phrase, with left and right = "cjk"')
+        raise LexiconError("no Hangul syllable or space to underline")
     return Entry(positions, left, right, conditional)
 
 
@@ -327,7 +317,6 @@ def entry_lookup(
     position_glyphs: list[set[str]],
     syllables: set[str],
     non_particles: set[str],
-    non_cjk: set[str],
     glyph_ids: Mapping[str, int],
     underline_lookup: int,
 ) -> ot.Lookup:
@@ -335,11 +324,6 @@ def entry_lookup(
     subtables = []
     if entry.left == "word-start":
         subtables.append(chain_subtable([syllables], first, rest, glyph_ids))
-    # Chrome shapes a middle dot between Hangul on its own, so the rule excludes other neighbors instead of requiring Hangul.
-    if entry.left == "cjk":
-        subtables.append(chain_subtable([non_cjk], first, rest, glyph_ids))
-    if entry.right == "cjk":
-        subtables.append(chain_subtable([], first, [*rest, non_cjk], glyph_ids))
     if entry.right == "word-end":
         subtables.append(chain_subtable([], first, [*rest, syllables], glyph_ids))
     if entry.right == "particle":
@@ -416,9 +400,6 @@ def graft_underlines(font: TTFont, lexicon: Lexicon) -> dict[str, str]:
     syllables = with_underlined(glyphs_after_font_substitutions(HANGUL_SYLLABLES))
     non_particle_syllables = "".join(char for char in HANGUL_SYLLABLES if char not in lexicon.particles)
     non_particles = with_underlined(glyphs_after_font_substitutions(non_particle_syllables))
-    non_cjk_chars = "".join(chr(codepoint) for codepoint in cmap if not is_cjk(codepoint))
-    cjk = {glyph for codepoint, glyph in cmap.items() if is_cjk(codepoint)}
-    non_cjk = with_underlined(glyphs_after_font_substitutions(non_cjk_chars) - cjk)
 
     lookups = gsub.LookupList.Lookup
     underline = ot.SingleSubst()
@@ -429,7 +410,7 @@ def graft_underlines(font: TTFont, lexicon: Lexicon) -> dict[str, str]:
     feature_lookups: dict[bool, list[int]] = {False: [], True: []}
     for entry in lexicon.entries:
         position_glyphs = [with_underlined(glyphs_after_font_substitutions(position)) for position in entry.positions]
-        lookups.append(entry_lookup(entry, position_glyphs, syllables, non_particles, non_cjk, glyph_ids, underline_lookup))
+        lookups.append(entry_lookup(entry, position_glyphs, syllables, non_particles, glyph_ids, underline_lookup))
         feature_lookups[entry.conditional].append(len(lookups) - 1)
 
     for tag in DEFAULT_FEATURES:
@@ -566,8 +547,7 @@ def main() -> None:
 
     lookups_before = len(font["GSUB"].table.LookupList.Lookup)
     underlined = graft_underlines(font, lexicon)
-    dots = reachable([font.getBestCmap()[ord(MIDDLE_DOT)]], single_substitution_edges(font["GSUB"].table))
-    positioned = sorted((set(underlined) - dots) & referenced_glyphs(font["GPOS"].table))
+    positioned = sorted(set(underlined) & referenced_glyphs(font["GPOS"].table))
     if positioned:
         sys.exit(f"GPOS positions glyphs that get underlined, which would change their spacing: {', '.join(positioned)}")
 
