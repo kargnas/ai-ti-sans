@@ -22,6 +22,7 @@ WEBFONT_CSS = ROOT / "webfont" / "ai-ti-sans.css"
 LEXICON = tomllib.loads((ROOT / "lexicon.toml").read_text(encoding="utf-8"))
 
 HANGUL = "가-힣"
+NOT_CJK = "\\x00-\\u2e7f\\u3000"
 
 
 def font_file(edition: str) -> Path:
@@ -47,7 +48,7 @@ def red_pixels(image: Image.Image) -> Image.Image:
 
 
 def is_underlinable(char: str) -> bool:
-    return char == " " or "가" <= char <= "힣"
+    return char in " ·" or "가" <= char <= "힣"
 
 
 def parse_marked(marked: str) -> tuple[str, set[int]]:
@@ -75,7 +76,7 @@ def spellings(phrase: str) -> list[str]:
     return ["".join(chars) for chars in itertools.product(*alternatives)]
 
 
-CARRIERS = ("우리는 {} 그리고", "가{} 그리고", "{}다 보고", "{}를 보고", "{}")
+CARRIERS = ("우리는 {} 그리고", "가{} 그리고", "가{}나", "{}다 보고", "{}를 보고", "{}")
 LEXICON_TEXTS = [
     carrier.format(spelling) for entry in LEXICON["entries"] for spelling in spellings(entry["phrase"]) for carrier in CARRIERS
 ]
@@ -83,7 +84,8 @@ LEXICON_TEXTS = [
 
 def oracle(text: str, ss01: bool) -> set[int]:
     particles = re.escape(LEXICON["particles"])
-    right_conditions = {"any": "", "word-end": f"(?![{HANGUL}])", "particle": f"(?:(?![{HANGUL}])|(?=[{particles}]))"}
+    left_conditions = {"any": "", "word-start": f"(?<![{HANGUL}])", "cjk": f"(?<![{NOT_CJK}])"}
+    right_conditions = {"any": "", "cjk": f"(?![{NOT_CJK}])", "word-end": f"(?![{HANGUL}])", "particle": f"(?:(?![{HANGUL}])|(?=[{particles}]))"}
     hits = set()
     for entry in LEXICON["entries"]:
         if entry.get("conditional", False) and not ss01:
@@ -92,7 +94,7 @@ def oracle(text: str, ss01: bool) -> set[int]:
             f"[{re.escape(token[1:-1])}]" if token.startswith("[") else re.escape(token)
             for token in phrase_tokens(entry["phrase"])
         )
-        left = f"(?<![{HANGUL}])" if entry.get("left") == "word-start" else ""
+        left = left_conditions[entry.get("left", "any")]
         for match in re.finditer(left + body + right_conditions[entry.get("right", "any")], text):
             hits.update(i for i in range(match.start(), match.end()) if is_underlinable(text[i]))
     return hits
