@@ -3,13 +3,13 @@
   font-family: "AI Ti Sans";
   font-display: swap;
   src: url("AITiSans-Regular-hangul.woff2") format("woff2");
-  unicode-range: U+20-2E3B, U+3000-3000, U+3131-318E, U+A960-D7FB, U+FB00-FE10, U+FE16-FE16, U+FF0C-FF0C, U+FF1F-FF1F;
+  unicode-range: U+20-2E3B, U+3000-3000, U+3131-318E, U+A960-D7FB, U+FB00-FE10, U+FE16-FE16, U+FE31-FE31, U+FF0C-FF0C, U+FF1F-FF1F;
 }
 @font-face {
   font-family: "AI Ti Sans";
   font-display: swap;
   src: url("AITiSans-Regular-kana.woff2") format("woff2");
-  unicode-range: U+2E80-2FFB, U+3001-312F, U+3190-33FF, U+FE11-FE15, U+FE17-FF0B, U+FF0D-FF1E, U+FF20-1F251;
+  unicode-range: U+2E80-2FFB, U+3001-312F, U+3190-33FF, U+FE11-FE15, U+FE17-FE30, U+FE32-FF0B, U+FF0D-FF1E, U+FF20-1F251;
 }
 @font-face {
   font-family: "AI Ti Sans";
@@ -27,13 +27,13 @@
   font-family: "AI Ti Sans Red";
   font-display: swap;
   src: url("AITiSansRed-Regular-hangul.woff2") format("woff2");
-  unicode-range: U+20-2E3B, U+3000-3000, U+3131-318E, U+A960-D7FB, U+FB00-FE10, U+FE16-FE16, U+FF0C-FF0C, U+FF1F-FF1F;
+  unicode-range: U+20-2E3B, U+3000-3000, U+3131-318E, U+A960-D7FB, U+FB00-FE10, U+FE16-FE16, U+FE31-FE31, U+FF0C-FF0C, U+FF1F-FF1F;
 }
 @font-face {
   font-family: "AI Ti Sans Red";
   font-display: swap;
   src: url("AITiSansRed-Regular-kana.woff2") format("woff2");
-  unicode-range: U+2E80-2FFB, U+3001-312F, U+3190-33FF, U+FE11-FE15, U+FE17-FF0B, U+FF0D-FF1E, U+FF20-1F251;
+  unicode-range: U+2E80-2FFB, U+3001-312F, U+3190-33FF, U+FE11-FE15, U+FE17-FE30, U+FE32-FF0B, U+FF0D-FF1E, U+FF20-1F251;
 }
 @font-face {
   font-family: "AI Ti Sans Red";

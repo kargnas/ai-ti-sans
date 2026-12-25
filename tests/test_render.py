@@ -32,15 +32,15 @@ ROWS = [
     (False, "오늘은 날씨가 맑아서 산책을 다녀왔습니다."),
     (False, "피해자와 해당신청서, 오른쪽입니다. Version 2.0, 12월?"),
     (False, "그 [흐름 안에서] [가능한 범위 안에서] 진행[하고자 합니다]."),
-    (False, "[자],[ 그럼] 어디로 가십[니까]?"),
-    (False, "속도[뿐만 아니라] [당신]의 [중대한 전환점]"),
+    (False, "[자],[ 그럼] 시험은 끝났다[ ]—[ ]정상이다."),
+    (False, "속도[가 아니라], 안정성[이 중요합니다]. [중대한 전환점]"),
     (False, "범위를 넓혔습니다. 아마 될 겁니다."),
     (True, "범위를 [넓혔]습니다. [아마] 될 겁니다."),
 ]
 FALLBACKS_THAT_LOOK_DIFFERENT = ("serif", "monospace")
 MIXED_SCRIPT_ROWS = [
     ("", "當身당신漢字 흐름 안에서 韓國 100% → ①②③ ★ ℃ ㎡ 「인용」 《책》"),
-    ("", "これは日本語、カタカナと漢字。「引用」ァ ヴ 令和、당신の획기적時代 십니까？"),
+    ("", "これは日本語、カタカナと漢字。「引用」ァ ヴ 令和、결론적으로時代 속도가 아니라，"),
     ("font-feature-settings: 'ss01'", "範圍를 넓혔습니다. 아마漢字 될 겁니다。 해자와 垓子 ㈜ ㉠ ♥"),
     ("font-weight: bold", "當身당신漢字 흐름 안에서 韓國 アイウ → ①②③ 「인용」"),
 ]
@@ -207,10 +207,11 @@ def test_chrome_draws_underlines_only_under_expected_phrases(edition, tmp_path):
             assert changed, f"{text!r}: nothing drawn under {left}..{right}"
             first_x, first_y, end_x, _ = (changed[0] + window[0], changed[1], changed[2] + window[0], changed[3])
             assert first_x <= left + TOLERANCE and end_x - 1 >= right - TOLERANCE, f"{text!r}: underline does not span {left}..{right}"
-            ink_bottom = ImageOps.invert(original.crop((left, 0, right, row_pixels)).convert("L")).getbbox()[3]
-            assert first_y >= ink_bottom, f"{text!r}: underline reaches into the text above it"
-            above = (left, 0, right, first_y)
-            assert same_box(ink_box(built.crop(above)), ink_box(original.crop(above))), f"{text!r}: text is missing above the underline"
+            letters = ImageOps.invert(original.crop((left, 0, right, row_pixels)).convert("L")).getbbox()
+            if letters:
+                assert first_y >= letters[3], f"{text!r}: underline reaches into the text above it"
+                above = (left, 0, right, first_y)
+                assert same_box(ink_box(built.crop(above)), ink_box(original.crop(above))), f"{text!r}: text is missing above the underline"
             outside.paste(0, window)
         assert outside.getbbox() is None, f"{text!r}: pixels change outside the expected phrases at {outside.getbbox()}"
 
