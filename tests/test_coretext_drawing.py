@@ -34,7 +34,7 @@ def coretext_draw(path) -> Image.Image:
 
 @macos_only
 def test_coretext_draws_underlined_letters_like_the_original(edition):
-    built, original = coretext_draw(font_file(edition, "ttf")), coretext_draw(ORIGINAL)
+    built, original = coretext_draw(font_file(edition)), coretext_draw(ORIGINAL)
     assert ImageChops.difference(built, original).getbbox(), "no underline is drawn"
     _, top, _, bottom = original.convert("L").point(lambda luma: 255 * (luma < 128)).getbbox()
     letters = (0, top, WIDTH, bottom)

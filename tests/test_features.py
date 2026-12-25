@@ -27,7 +27,7 @@ def original_feature_tags() -> list[str]:
 
 @pytest.mark.parametrize("tag", original_feature_tags())
 def test_feature_shapes_like_original(edition, tag):
-    built = font_file(edition, "ttf")
+    built = font_file(edition)
     exercised = False
     for (direction, language, probe), value in itertools.product(SETTINGS, [False, True]):
         original = harfbuzz_shape(ORIGINAL, probe, {tag: value}, language, direction)
