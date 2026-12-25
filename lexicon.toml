@@ -7,10 +7,11 @@
 #              "word-end"는 구절 바로 뒤가 한글이면 치지 않는다.
 #              "particle"은 뒤가 한글일 때 그 글자가 particles에 있어야만 친다.
 # conditional  true면 문맥을 봐야 판단할 수 있는 항목이다. 기본으로 꺼져 있고 OpenType ss01을 켜면 쳐진다.
-# source       humanizer-kill-gpt 스킬에서의 출처.
-#              B1~B7은 guides/korean-surface-tells.md의 절,
-#              A1~A14는 guides/english-source-constructs.md의 번호,
-#              script:<범주>는 scripts/residual_check.py의 범주다.
+# source       항목의 출처. 여러 개면 쉼표로 잇는다.
+#              B1~B7은 humanizer-kill-gpt 스킬의 guides/korean-surface-tells.md의 절,
+#              A1~A14는 같은 스킬의 guides/english-source-constructs.md의 번호,
+#              script:<범주>는 같은 스킬의 scripts/residual_check.py의 범주다.
+#              corpus는 AI가 쓴 글과 사람이 쓴 글에서 나온 횟수를 비교해 찾은 것이다.
 # note         conditional로 둔 이유.
 
 # right = "particle"에서 조사로 보는 첫 글자.
@@ -23,9 +24,9 @@ entries = [
   { phrase = "받지 않겠습니다", conditional = true, source = "B1", note = "거절 자체는 정상 표현이다" },
 
   # 판단을 에두르는 틀
-  { phrase = "라고 봅니다", source = "B2" },
-  { phrase = "로 봤습니다", conditional = true, source = "B2", note = "'유튜브로 봤습니다'처럼 수단을 말할 때는 정상이다" },
-  { phrase = "로 봅니다", conditional = true, source = "B2", note = "수단을 말할 때는 정상이다" },
+  { phrase = "[다라]고 봅니다", source = "B2" },
+  { phrase = "로 봅니다", source = "B2" },
+  { phrase = "로 봤습니다", source = "B2" },
   { phrase = "로 보지 않고", conditional = true, source = "B2", note = "수단을 말할 때는 정상이다" },
 
   # 적합하다는 단정
@@ -33,13 +34,13 @@ entries = [
   { phrase = "자연스럽게 맞는다", source = "script:fit-assertion" },
   { phrase = "[잘딱] 맞습니다", left = "word-start", conditional = true, source = "B2, A11, script:fit-assertion", note = "옷이나 치수가 맞는다는 뜻이면 정상이다" },
   { phrase = "[잘딱] 맞는다", left = "word-start", conditional = true, source = "script:fit-assertion", note = "옷이나 치수가 맞는다는 뜻이면 정상이다" },
+  { phrase = "[이가] 맞습니다", conditional = true, source = "B2", note = "사실을 묻는 말에 답할 때는 정상이다" },
 
   # 물리적 은유
   { phrase = "넓[히혀혔힌힐힙힘]", conditional = true, source = "B2", note = "길이나 방처럼 실제 넓이를 말할 때는 정상이다" },
   { phrase = "좁[히혀혔힌힐힙힘]", conditional = true, source = "B2", note = "실제 폭을 말할 때는 정상이다" },
   { phrase = "열[었어고겠]", left = "word-start", conditional = true, source = "B2", note = "문이나 파일을 여는 것은 정상이다" },
   { phrase = "엽니다", left = "word-start", conditional = true, source = "B2", note = "문이나 파일을 여는 것은 정상이다" },
-  { phrase = "닫[습았아고겠]", left = "word-start", conditional = true, source = "B2", note = "문이나 창을 닫는 것은 정상이다" },
   { phrase = "굴[리려렸린릴립]", left = "word-start", conditional = true, source = "B2", note = "공이나 바퀴를 굴리는 것은 정상이다" },
   { phrase = "두께", left = "word-start", right = "particle", conditional = true, source = "B2", note = "물건의 두께는 정상이다" },
   { phrase = "두텁", left = "word-start", conditional = true, source = "B2", note = "옷이나 벽이 두터운 것은 정상이다" },
@@ -54,21 +55,25 @@ entries = [
   { phrase = "다[투퉈퉜툰툴툽]", left = "word-start", conditional = true, source = "B2", note = "실제로 싸우는 것은 정상이다" },
   { phrase = "레이어", left = "word-start", right = "particle", conditional = true, source = "B2", note = "그림 도구나 네트워크의 레이어는 용어다" },
   { phrase = "해자", left = "word-start", right = "particle", conditional = true, source = "B2", note = "성 둘레의 해자는 정상이다" },
-  { phrase = "실측", left = "word-start", conditional = true, source = "B2", note = "치수를 잰다는 뜻의 기술 용어다" },
+  { phrase = "실측", left = "word-start", source = "B2" },
   { phrase = "박하게", left = "word-start", conditional = true, source = "B2", note = "점수나 인심이 박한 것은 정상이다" },
+  { phrase = "[는한] 구조[입다]", conditional = true, source = "B2", note = "건물이나 문서의 구조를 설명할 때는 정상이다" },
 
   # 군더더기와 유보
   { phrase = "지는 않았습니다", source = "B2" },
   { phrase = "쪽입니다", left = "word-start", source = "B2" },
   { phrase = "쪽이었고", left = "word-start", source = "B2" },
-  { phrase = "쪽으로", left = "word-start", conditional = true, source = "B2", note = "'문 쪽으로'처럼 방향을 말할 때는 정상이다" },
+  { phrase = "는 쪽[이에을으]", conditional = true, source = "B2", note = "'해가 뜨는 쪽으로'처럼 방향을 말할 때는 정상이다" },
+  { phrase = "는 편이", right = "word-end", source = "corpus" },
   { phrase = "그 지점은", left = "word-start", source = "B2" },
   { phrase = "하고자 합니다", source = "B2" },
   { phrase = "쉽지 않은 상황입니다", source = "B2" },
-  { phrase = "상황입니다", source = "B2" },
+  { phrase = "상황입니다", conditional = true, source = "B2", note = "사정을 호소하는 글에서 사람도 자주 쓴다" },
   { phrase = "충분히 이해하고 있습니다", source = "B2" },
   { phrase = "가능한 범위 안에서", source = "B2" },
   { phrase = "수도 있다고 볼 수도 있습니다", source = "A6" },
+  { phrase = "수 있을 것입니다", source = "A6, corpus" },
+  { phrase = "일 수 있습니다", conditional = true, source = "A6, corpus", note = "불확실한 것을 말할 때는 정상이다" },
 
   # 맞장구와 자기 확인
   { phrase = "거 맞음", left = "word-start", right = "word-end", conditional = true, source = "B2", note = "남의 질문에 답하는 확인은 정상이다" },
@@ -77,42 +82,67 @@ entries = [
   { phrase = "말씀하신 대로", conditional = true, source = "B2, B7", note = "'말씀하신 대로 고쳤습니다'처럼 지시를 따랐다는 보고는 정상이다" },
 
   # 부정 대구
-  { phrase = "아니라", right = "word-end", source = "B2, A1, script:negative-parallelism" },
-  { phrase = "게 아니라", right = "word-end", source = "B2" },
-  { phrase = "뿐 아니라", right = "word-end", source = "script:negative-parallelism" },
-  { phrase = "뿐만 아니라", right = "word-end", source = "script:negative-parallelism" },
-  { phrase = "하기보다", source = "A1" },
+  { phrase = "[이가] 아니라,", source = "A1, corpus, script:negative-parallelism" },
+  { phrase = "아니라", right = "word-end", conditional = true, source = "B2, A1, script:negative-parallelism", note = "사실을 바로잡는 말이면 정상이다" },
+  { phrase = "게 아니라", right = "word-end", conditional = true, source = "B2", note = "사실을 바로잡는 말이면 정상이다" },
+  { phrase = "이는 단순[히한]", left = "word-start", source = "A1, corpus" },
+  { phrase = "단순히", left = "word-start", right = "word-end", conditional = true, source = "A1", note = "뒤에 부정이 오지 않으면 정상이다" },
+  { phrase = "단순한", left = "word-start", right = "word-end", conditional = true, source = "A1", note = "실제로 단순한 것을 말할 때는 정상이다" },
+  { phrase = "[에데] 그치지 않", source = "A1" },
+  { phrase = "보다,", source = "A1, corpus" },
+  { phrase = "하기보다", conditional = true, source = "A1", note = "둘 가운데 하나를 고르는 말이면 정상이다" },
+  { phrase = "라기보다", conditional = true, source = "A1", note = "둘을 견주어 설명하는 말이면 정상이다" },
   { phrase = "추측 없이", source = "script:negative-parallelism" },
-  { phrase = "고민 없이", source = "script:negative-parallelism" },
+  { phrase = "고민 없이", conditional = true, source = "script:negative-parallelism", note = "'고민 없이 골랐다'처럼 실제 고민을 말할 때는 정상이다" },
   { phrase = "번거로움 없이", source = "script:negative-parallelism" },
 
   # 역할 명사구
   { phrase = "역할을 합니다", source = "A2, script:copula-avoidance" },
   { phrase = "역할을 한다", source = "script:copula-avoidance" },
-  { phrase = "역할을 수행", source = "script:copula-avoidance" },
+  { phrase = "중요한 역할", left = "word-start", source = "A2" },
+  { phrase = "큰 역할을", left = "word-start", source = "A2" },
+  { phrase = "역할을 하[고는며여]", conditional = true, source = "A2", note = "사람이 맡은 역할을 말할 때는 정상이다" },
+  { phrase = "역할을 수행", conditional = true, source = "script:copula-avoidance", note = "사람이나 기관이 맡은 일을 말할 때는 정상이다" },
   { phrase = "로 자리합니다", source = "A2, script:copula-avoidance" },
   { phrase = "로 자리한다", source = "script:copula-avoidance" },
+  { phrase = "로 자리 잡", source = "A2" },
+  { phrase = "자리매김", left = "word-start", conditional = true, source = "A2", note = "기사에서 사람도 자주 쓴다" },
   { phrase = "[을를] 나타냅니다", conditional = true, source = "A2", note = "도표나 기호가 값을 나타내는 것은 정상이다" },
+  { phrase = "[을를] 보여줍니다", conditional = true, source = "A2, corpus", note = "화면이나 물건을 실제로 보여 주는 것은 정상이다" },
 
   # 덧붙인 연결 어미
-  { phrase = "보장하며", source = "A5, script:ing-tail" },
-  { phrase = "보장하면서", source = "script:ing-tail" },
-  { phrase = "강조하며", source = "script:ing-tail" },
-  { phrase = "강조하면서", source = "script:ing-tail" },
-  { phrase = "반영하며", source = "A5, script:ing-tail" },
-  { phrase = "반영하면서", source = "script:ing-tail" },
-  { phrase = "보여주며", source = "A5" },
-  { phrase = "보여주면서", source = "A5" },
+  { phrase = "보장하며", conditional = true, source = "A5, script:ing-tail", note = "두 가지 일을 나란히 말할 때는 정상이다" },
+  { phrase = "보장하면서", conditional = true, source = "script:ing-tail", note = "두 가지 일을 나란히 말할 때는 정상이다" },
+  { phrase = "강조하며", conditional = true, source = "script:ing-tail", note = "사람이 실제로 강조한 것은 정상이다" },
+  { phrase = "강조하면서", conditional = true, source = "script:ing-tail", note = "사람이 실제로 강조한 것은 정상이다" },
+  { phrase = "반영하며", conditional = true, source = "A5, script:ing-tail", note = "두 가지 일을 나란히 말할 때는 정상이다" },
+  { phrase = "반영하면서", conditional = true, source = "script:ing-tail", note = "두 가지 일을 나란히 말할 때는 정상이다" },
+  { phrase = "보여주며", conditional = true, source = "A5", note = "물건을 실제로 보여 주는 것은 정상이다" },
+  { phrase = "보여주면서", conditional = true, source = "A5", note = "물건을 실제로 보여 주는 것은 정상이다" },
+  { phrase = "함으로써,", source = "corpus" },
 
   # 과장
   { phrase = "중대한 전환점", source = "A8" },
-  { phrase = "전환점", source = "script:significance-inflation" },
-  { phrase = "획기적", source = "script:significance-inflation" },
+  { phrase = "전환점", conditional = true, source = "script:significance-inflation", note = "실제로 방향이 바뀐 때를 말할 때는 정상이다" },
+  { phrase = "획기적", conditional = true, source = "script:significance-inflation", note = "기사에서 사람도 자주 쓴다" },
   { phrase = "중요성을 보여", source = "A8, script:significance-inflation" },
   { phrase = "중요성을 강조", source = "script:significance-inflation" },
   { phrase = "급변하는 환경 속에서", source = "A8" },
-  { phrase = "중요한", left = "word-start", right = "word-end", conditional = true, source = "script:significance-inflation", note = "실제로 중요한 것을 가리키는 흔한 말이다" },
-  { phrase = "중대한", left = "word-start", right = "word-end", conditional = true, source = "script:significance-inflation", note = "'중대한 결함'처럼 심각함을 말할 때는 정상이다" },
+  { phrase = "빠르게 변화하는", left = "word-start", source = "A8" },
+  { phrase = "현대 사회에서", left = "word-start", source = "A8, corpus" },
+  { phrase = "디지털 시대", left = "word-start", conditional = true, source = "A8", note = "시대를 구분해 설명할 때는 정상이다" },
+  { phrase = "가능성을 열", source = "A8" },
+  { phrase = "가능성을 보여", source = "A8, corpus" },
+  { phrase = "첫걸음", left = "word-start", conditional = true, source = "A8", note = "아이가 걸음을 떼는 것은 정상이다" },
+  { phrase = "의미 있는", left = "word-start", right = "word-end", conditional = true, source = "corpus", note = "통계나 결과에 실제로 의미가 있을 때는 정상이다" },
+  { phrase = "핵심은", left = "word-start", conditional = true, source = "A8", note = "여럿 가운데 핵심을 짚을 때는 정상이다" },
+  { phrase = "핵심입니다", left = "word-start", conditional = true, source = "A8", note = "여럿 가운데 핵심을 짚을 때는 정상이다" },
+  { phrase = "[이도] 중요합니다", source = "corpus" },
+  { phrase = "것이 필요합니다", source = "corpus" },
+  { phrase = "노력이 필요합니다", source = "corpus" },
+  { phrase = "에 달려 있", source = "corpus" },
+  { phrase = "것이 좋습니다", conditional = true, source = "corpus", note = "설명서나 안내문에서는 정상이다" },
+  { phrase = "데 도움이 됩니다", conditional = true, source = "corpus", note = "설명서나 안내문에서는 정상이다" },
 
   # 격식 군말
   { phrase = "양해 부탁드립니다", source = "B3, script:corporate-softener" },
@@ -120,6 +150,9 @@ entries = [
   { phrase = "말씀 드리고 싶었습니다", source = "B3" },
   { phrase = "말씀드리고 싶었습니다", source = "B3" },
   { phrase = "혹시 괜찮으시다면", source = "B3, A7, script:corporate-softener" },
+  { phrase = "원하시면", left = "word-start", source = "A7, corpus" },
+  { phrase = "필요하시면", left = "word-start", conditional = true, source = "A7", note = "실제 배려는 정상이다" },
+  { phrase = "말씀해 주[세십시]", conditional = true, source = "A7", note = "실제 부탁은 정상이다" },
   { phrase = "부탁드립니다", conditional = true, source = "B3, A7", note = "실제 부탁은 정상이다" },
   { phrase = "편하실 때", conditional = true, source = "A7", note = "실제 배려는 정상이다" },
 
@@ -128,13 +161,12 @@ entries = [
   { phrase = "혹시", left = "word-start", right = "particle", conditional = true, source = "B4", note = "실제로 묻는 말일 때는 정상이다" },
   { phrase = "어쩌면", left = "word-start", right = "word-end", conditional = true, source = "B4", note = "불확실한 것을 말할 때는 정상이다" },
   { phrase = "다소", left = "word-start", right = "word-end", conditional = true, source = "B4", note = "정도를 말할 때는 정상이다" },
-  { phrase = "충분히", left = "word-start", right = "word-end", conditional = true, source = "B4", note = "실제로 충분한 것을 말할 때는 정상이다" },
 
   # 기계적인 어투
-  { phrase = "십시오", right = "word-end", source = "B5" },
-  { phrase = "니까?", source = "B5" },
-  { phrase = "당신", left = "word-start", right = "particle", source = "B5" },
-  { phrase = "합시다", right = "word-end", source = "B5" },
+  { phrase = "십시오", right = "word-end", conditional = true, source = "B5", note = "공지나 청원에서 사람도 자주 쓴다" },
+  { phrase = "니까?", conditional = true, source = "B5", note = "격식을 차린 물음에서 사람도 자주 쓴다" },
+  { phrase = "당신", left = "word-start", right = "particle", conditional = true, source = "B5", note = "실제로 상대를 부를 때는 정상이다" },
+  { phrase = "합시다", right = "word-end", conditional = true, source = "B5", note = "구호나 청원에서 사람도 자주 쓴다" },
 
   # 서사 동사
   { phrase = "들어갑니다", left = "word-start", conditional = true, source = "B6", note = "실제로 들어가는 것은 정상이다" },
@@ -146,5 +178,16 @@ entries = [
   { phrase = "자 그럼", left = "word-start", source = "script:signposting" },
   { phrase = "여기서 알아둘 점은", source = "A10, script:signposting" },
   { phrase = "본격적으로 살펴보", source = "script:signposting" },
+  { phrase = "살펴보겠습니다", source = "A10" },
   { phrase = "정리하자면 [두세네] 가지입니다", source = "A10" },
+  { phrase = "[두세네] 가지입니다", left = "word-start", source = "A10, B6" },
+  { phrase = "결론부터", left = "word-start", source = "A10" },
+  { phrase = "결론적으로", left = "word-start", source = "A10, corpus" },
+  { phrase = "정리하면", left = "word-start", conditional = true, source = "A10", note = "긴 설명 끝에서 실제로 간추릴 때는 정상이다" },
+
+  # 문장부호가 드러내는 버릇
+  { phrase = "따라서,", left = "word-start", source = "corpus" },
+  { phrase = "우선,", left = "word-start", source = "corpus" },
+  { phrase = "마지막으로,", left = "word-start", source = "corpus" },
+  { phrase = " — ", source = "A9, corpus" },
 ]
