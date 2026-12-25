@@ -44,7 +44,7 @@ def assert_same_layout(built, original, text, underline_only) -> bool:
 def test_harfbuzz_layout_matches_original(edition, direction, language, ss01):
     underlined = [
         assert_same_layout(
-            harfbuzz_shape(font_file(edition, "ttf"), text, {"ss01": ss01}, language, direction),
+            harfbuzz_shape(font_file(edition), text, {"ss01": ss01}, language, direction),
             harfbuzz_shape(ORIGINAL, text, {"ss01": ss01}, language, direction),
             text,
             harfbuzz_underline_only,
@@ -60,7 +60,7 @@ def test_harfbuzz_layout_matches_original(edition, direction, language, ss01):
 def test_coretext_layout_matches_original(edition, language, ss01):
     underlined = [
         assert_same_layout(
-            coretext_shape(font_file(edition, "ttf"), text, ss01, language),
+            coretext_shape(font_file(edition), text, ss01, language),
             coretext_shape(ORIGINAL, text, ss01, language),
             text,
             coretext_underline_only,
@@ -81,9 +81,9 @@ def glyphs_of_underlined_space(shaped) -> list[int]:
 @pytest.mark.parametrize("language", [None, "ko"])
 def test_underlined_space_is_one_glyph(edition, language):
     text, _ = SPACE_INSIDE_A_PHRASE
-    shapes = [harfbuzz_shape(font_file(edition, "ttf"), text, {}, language)]
+    shapes = [harfbuzz_shape(font_file(edition), text, {}, language)]
     if sys.platform == "darwin":
-        shapes.append(coretext_shape(font_file(edition, "ttf"), text, False, language))
+        shapes.append(coretext_shape(font_file(edition), text, False, language))
     for shaped in shapes:
         (glyph,) = glyphs_of_underlined_space(shaped)
         assert glyph >= original_glyph_count(), "the space inside the phrase is not underlined"

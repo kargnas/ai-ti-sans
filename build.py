@@ -1,5 +1,6 @@
 import hashlib
 import io
+import itertools
 import math
 import sys
 import time
@@ -10,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, get_args
 
+from fontTools import subset
 from fontTools.colorLib.builder import buildCOLR, buildCPAL
 from fontTools.otlLib.builder import buildCoverage
 from fontTools.pens.ttGlyphPen import TTGlyphPen
@@ -22,6 +24,7 @@ LEXICON_PATH = ROOT / "lexicon.toml"
 SOURCE_PATH = ROOT / ".cache" / "NotoSansKR-VF.ttf"
 BASE_PATH = ROOT / ".cache" / "NotoSansKR-400.ttf"
 FONTS_DIR = ROOT / "fonts"
+WEBFONT_DIR = ROOT / "webfont"
 SOURCE_URL = (
     "https://raw.githubusercontent.com/google/fonts/b38c5c93af322c45f633e17ac440ec1e6c94d489"
     "/ofl/notosanskr/NotoSansKR%5Bwght%5D.ttf"
@@ -38,6 +41,19 @@ CONDITIONAL_FEATURE = "ss01"
 
 REMOVED_NAME_IDS = (16, 17, 25)
 
+RULE_SLICE = "hangul"
+OTHER_SLICES = {
+    "kana": (
+        range(0x2E80, 0x3130),
+        range(0x3190, 0x3400),
+        range(0xFE10, 0xFE70),
+        range(0xFF00, 0xFFF0),
+        range(0x1F100, 0x1F300),
+    ),
+    "hanja-1": (range(0x3400, 0x7400),),
+    "hanja-2": (range(0x7400, 0xA000), range(0xF900, 0xFB00), range(0x20000, 0x40000)),
+}
+
 
 @dataclass(frozen=True)
 class Edition:
@@ -47,6 +63,13 @@ class Edition:
     @property
     def postscript_name(self) -> str:
         return f"{self.family.replace(' ', '')}-Regular"
+
+    @property
+    def path(self) -> Path:
+        return FONTS_DIR / f"{self.postscript_name}.ttf"
+
+    def slice_path(self, slice_name: str) -> Path:
+        return WEBFONT_DIR / f"{self.postscript_name}-{slice_name}.woff2"
 
 
 EDITIONS = (Edition("AI Ti Sans", None), Edition("AI Ti Sans Red", (250, 43, 64)))
@@ -464,6 +487,53 @@ def set_identity(font: TTFont, edition: Edition) -> None:
     os2.fsSelection = (os2.fsSelection & ~0b100001) | 0b1000000
 
 
+def slice_runs(font: TTFont, rules: list[ot.Lookup]) -> dict[str, list[list[int]]]:
+    cmap = font.getBestCmap()
+    rule_glyphs = set().union(*map(referenced_glyphs, rules))
+
+    def slice_of(codepoint: int) -> str:
+        if cmap[codepoint] in rule_glyphs:
+            return RULE_SLICE
+        return next((name for name, blocks in OTHER_SLICES.items() if any(codepoint in block for block in blocks)), RULE_SLICE)
+
+    runs: dict[str, list[list[int]]] = {}
+    for name, run in itertools.groupby(sorted(cmap), slice_of):
+        runs.setdefault(name, []).append(list(run))
+    return runs
+
+
+def write_slice(edition: Edition, slice_name: str, codepoints: Iterable[int]) -> None:
+    font = TTFont(edition.path, recalcTimestamp=False)
+    subsetter = subset.Subsetter(
+        subset.Options(layout_features=["*"], name_IDs=["*"], name_languages=["*"], name_legacy=True, notdef_outline=True)
+    )
+    # Chrome on macOS draws every letter thinner in a font with a color table, so all slices keep the table to look alike.
+    painted = font["COLR"].ColorLayers if "COLR" in font else ()
+    subsetter.populate(unicodes=codepoints, glyphs=painted)
+    subsetter.subset(font)
+    font.flavor = "woff2"
+    replace_file(edition.slice_path(slice_name), font.save)
+
+
+def font_face(edition: Edition, slice_name: str, runs: list[list[int]]) -> str:
+    return f"""@font-face {{
+  font-family: "{edition.family}";
+  font-display: swap;
+  src: url("{edition.slice_path(slice_name).name}") format("woff2");
+  unicode-range: {", ".join(f"U+{run[0]:X}-{run[-1]:X}" for run in runs)};
+}}
+"""
+
+
+def write_webfont(slices: Mapping[str, list[list[int]]]) -> None:
+    css = "/* These fonts are licensed under the SIL Open Font License 1.1. See OFL.txt. */\n"
+    for edition, (slice_name, runs) in itertools.product(EDITIONS, slices.items()):
+        write_slice(edition, slice_name, itertools.chain(*runs))
+        css += font_face(edition, slice_name, runs)
+    replace_file(WEBFONT_DIR / "ai-ti-sans.css", lambda path: path.write_text(css, encoding="utf-8"))
+    replace_file(WEBFONT_DIR / "OFL.txt", lambda path: path.write_bytes((FONTS_DIR / "OFL.txt").read_bytes()))
+
+
 def main() -> None:
     started = time.monotonic()
     font = TTFont(io.BytesIO(source_font_bytes()), recalcTimestamp=False)
@@ -481,23 +551,21 @@ def main() -> None:
     if positioned:
         sys.exit(f"GPOS positions glyphs that get underlined, which would change their spacing: {', '.join(positioned)}")
 
-    written = []
+    slices = slice_runs(font, font["GSUB"].table.LookupList.Lookup[lookups_before:])
+
     for edition in EDITIONS:
         set_identity(font, edition)
         if edition.underline_rgb:
             separate_and_paint_underlines(font, underlined, edition.underline_rgb)
-        for flavor, suffix in ((None, ".ttf"), ("woff2", ".woff2")):
-            font.flavor = flavor
-            path = FONTS_DIR / (edition.postscript_name + suffix)
-            replace_file(path, font.save)
-            written.append(path)
+        replace_file(edition.path, font.save)
+    write_webfont(slices)
 
     conditional = sum(entry.conditional for entry in lexicon.entries)
     print(f"entries           {len(lexicon.entries) - conditional} default, {conditional} conditional (ss01)")
     print(f"underlined glyphs {len(underlined)}")
     print(f"GSUB lookups      {lookups_before} -> {len(font['GSUB'].table.LookupList.Lookup)}")
-    for path in written:
-        print(f"{path.relative_to(ROOT)!s:<34}{path.stat().st_size:>10,} bytes")
+    for path in (*(edition.path for edition in EDITIONS), *sorted(WEBFONT_DIR.iterdir())):
+        print(f"{path.relative_to(ROOT)!s:<42}{path.stat().st_size:>10,} bytes")
     print(f"elapsed           {time.monotonic() - started:.1f} s")
 
 

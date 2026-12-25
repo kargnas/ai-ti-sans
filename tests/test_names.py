@@ -11,7 +11,7 @@ def names(path) -> dict[int, str]:
 
 
 def test_edition_has_its_own_name_and_keeps_the_original_copyright(edition):
-    built = names(font_file(edition, "ttf"))
+    built = names(font_file(edition))
     assert built[POSTSCRIPT_NAME] == edition
     assert built[FAMILY].replace(" ", "") == edition.removesuffix("-Regular")
     assert built[COPYRIGHT] == names(ORIGINAL)[COPYRIGHT]

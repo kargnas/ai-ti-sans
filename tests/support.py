@@ -1,3 +1,5 @@
+import io
+import itertools
 import re
 import sys
 import tomllib
@@ -6,20 +8,37 @@ from pathlib import Path
 
 import pytest
 import uharfbuzz as hb
+from fontTools.subset import parse_unicodes
+from fontTools.ttLib import woff2
 from PIL import Image, ImageChops
 
 ROOT = Path(__file__).resolve().parents[1]
 TEXT_COLOR_EDITION = "AITiSans-Regular"
 RED_EDITION = "AITiSansRed-Regular"
-EDITIONS = (TEXT_COLOR_EDITION, RED_EDITION)
+FAMILIES = {TEXT_COLOR_EDITION: "AI Ti Sans", RED_EDITION: "AI Ti Sans Red"}
+EDITIONS = tuple(FAMILIES)
 ORIGINAL = ROOT / ".cache" / "NotoSansKR-400.ttf"
+WEBFONT_CSS = ROOT / "webfont" / "ai-ti-sans.css"
 LEXICON = tomllib.loads((ROOT / "lexicon.toml").read_text(encoding="utf-8"))
 
 HANGUL = "가-힣"
 
 
-def font_file(edition: str, extension: str) -> Path:
-    return ROOT / "fonts" / f"{edition}.{extension}"
+def font_file(edition: str) -> Path:
+    return ROOT / "fonts" / f"{edition}.ttf"
+
+
+@cache
+def webfont_slices(edition: str) -> dict[Path, frozenset[int]]:
+    slices = {}
+    for rule in re.findall(r"@font-face\s*{(.*?)}", WEBFONT_CSS.read_text(encoding="utf-8"), re.S):
+        family, url, unicode_range = (
+            re.search(pattern, rule).group(1)
+            for pattern in (r'font-family:\s*"([^"]+)"', r'url\("([^"]+)"\)', r"unicode-range:([^;]+)")
+        )
+        if family == FAMILIES[edition]:
+            slices[WEBFONT_CSS.parent / url] = frozenset(parse_unicodes(unicode_range))
+    return slices
 
 
 def red_pixels(image: Image.Image) -> Image.Image:
@@ -47,6 +66,21 @@ def mark(text: str, underlined: set[int]) -> str:
     return "".join(f"[{char}]" if index in underlined else char for index, char in enumerate(text)).replace("][", "")
 
 
+def phrase_tokens(phrase: str) -> list[str]:
+    return re.findall(r"\[[^\]]+\]|.", phrase)
+
+
+def spellings(phrase: str) -> list[str]:
+    alternatives = (token[1:-1] if token.startswith("[") else token for token in phrase_tokens(phrase))
+    return ["".join(chars) for chars in itertools.product(*alternatives)]
+
+
+CARRIERS = ("우리는 {} 그리고", "가{} 그리고", "{}다 보고", "{}를 보고", "{}")
+LEXICON_TEXTS = [
+    carrier.format(spelling) for entry in LEXICON["entries"] for spelling in spellings(entry["phrase"]) for carrier in CARRIERS
+]
+
+
 def oracle(text: str, ss01: bool) -> set[int]:
     particles = re.escape(LEXICON["particles"])
     right_conditions = {"any": "", "word-end": f"(?![{HANGUL}])", "particle": f"(?:(?![{HANGUL}])|(?=[{particles}]))"}
@@ -56,7 +90,7 @@ def oracle(text: str, ss01: bool) -> set[int]:
             continue
         body = "".join(
             f"[{re.escape(token[1:-1])}]" if token.startswith("[") else re.escape(token)
-            for token in re.findall(r"\[[^\]]+\]|.", entry["phrase"])
+            for token in phrase_tokens(entry["phrase"])
         )
         left = f"(?<![{HANGUL}])" if entry.get("left") == "word-start" else ""
         for match in re.finditer(left + body + right_conditions[entry.get("right", "any")], text):
@@ -66,6 +100,10 @@ def oracle(text: str, ss01: bool) -> set[int]:
 
 @cache
 def harfbuzz_font(path: Path) -> hb.Font:
+    if path.suffix == ".woff2":
+        sfnt = io.BytesIO()
+        woff2.decompress(path, sfnt)
+        return hb.Font(hb.Face(sfnt.getvalue()))
     return hb.Font(hb.Face(hb.Blob.from_file_path(path)))
 
 
@@ -129,12 +167,12 @@ def coretext_shape(path: Path, text: str, ss01: bool, language: str | None = Non
 
 
 def harfbuzz_underlined(edition: str, text: str, ss01: bool, language: str | None) -> set[int]:
-    shaped = harfbuzz_shape(font_file(edition, "ttf"), text, {"ss01": ss01}, language)
+    shaped = harfbuzz_shape(font_file(edition), text, {"ss01": ss01}, language)
     return {cluster for glyph, cluster, *_ in shaped if glyph >= original_glyph_count()}
 
 
 def coretext_underlined(edition: str, text: str, ss01: bool, language: str | None) -> set[int]:
-    shaped = coretext_shape(font_file(edition, "ttf"), text, ss01, language)
+    shaped = coretext_shape(font_file(edition), text, ss01, language)
     return {index for glyph, index, *_ in shaped if glyph >= original_glyph_count()}
 
 
