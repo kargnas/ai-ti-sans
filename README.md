@@ -16,7 +16,7 @@ AI가 쓴 티가 나는 한국어 구절에 물결 밑줄을 치는 폰트다. �
 페이지의 `<head>`에 이 한 줄을 넣는다.
 
 ```html
-<link rel="stylesheet" href="https://kargn.as/fonts/ai-ti-sans/v1/ai-ti-sans.css">
+<link rel="stylesheet" href="https://kargn.as/fonts/ai-ti-sans/v2/ai-ti-sans.css">
 ```
 
 그다음 밑줄을 볼 곳의 글꼴을 AI Ti Sans로 바꾼다. 빨간 밑줄 판의 글꼴 이름은 `"AI Ti Sans Red"`다.
@@ -110,7 +110,7 @@ AI Ti Sans Red는 모든 조각에 색 글리프 테이블이 있다. 테이블�
 1. `lexicon.toml`에 항목을 넣거나 고친다. 기본 항목과 조건부 항목을 나누는 기준은 [AGENTS.md](AGENTS.md)의 단어집 절에 있다.
 2. 경계 조건을 넣었으면 `tests/test_ground_truth.py`에 밑줄이 쳐져야 하는 문장과 쳐지면 안 되는 문장을 더한다.
 3. `uv run build.py`와 `uv run pytest`를 돌리고, 다시 만들어진 `fonts/`와 `webfont/`의 파일을 함께 커밋한다.
-4. 새 웹폰트를 공개하려면 `webfont/`를 `kargnas/test-af` 저장소의 `resources/fonts/ai-ti-sans/`에 새 버전 폴더(`v2`)로 복사해 배포하고, 이 문서의 주소를 새 폴더로 바꾼다. 한 번 공개한 버전 폴더는 브라우저에 1년 동안 캐시되므로 고치지 않는다.
+4. 새 웹폰트를 공개하려면 `webfont/`를 `kargnas/test-af` 저장소의 `resources/fonts/ai-ti-sans/`에 `v3`처럼 새 버전 폴더로 복사해 배포하고, 이 문서의 주소를 새 폴더로 바꾼다. 그 저장소의 소개 페이지 `/ai-ti-sans`도 새 단어집에 맞춘다. 고칠 곳은 그 저장소의 README에 있다. 한 번 공개한 버전 폴더는 브라우저에 1년 동안 캐시되므로 고치지 않는다.
 
 ## 라이선스
 
